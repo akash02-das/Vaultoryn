@@ -3,12 +3,13 @@ import { auth } from "@/lib/auth";
 import { DISABLED_AUTH_PATHS } from "@/lib/auth-paths";
 import { env } from "@/lib/env";
 import { accountContracts } from "@/modules/accounts/contracts";
+import { categoryContracts } from "@/modules/categories/contracts";
 import { vaultContracts } from "@/modules/vaults/contracts";
 import { errorSchema } from "./errors";
 import type { Contract } from "./contract";
 
 /** Add each new module's contracts here. A test fails if a route is missing. */
-export const contracts: Contract[] = [...vaultContracts, ...accountContracts];
+export const contracts: Contract[] = [...vaultContracts, ...accountContracts, ...categoryContracts];
 
 // Technical redirects with nothing to try by hand.
 const HIDDEN_AUTH_PATHS = ["/callback/{id}", "/ok", "/error"];

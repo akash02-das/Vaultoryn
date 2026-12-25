@@ -64,6 +64,21 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "POST", `${one}/restore`, undefined, id)).toBe(200);
   expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
+  const food = { name: "Food", kind: "expense" };
+  expect(await tryIt(page, "POST", "/api/v1/categories", food)).toBe(201);
+  const created = await (await page.request.get("/api/v1/categories")).json();
+  const categoryId = created.categories[0].id;
+  const category = "/api/v1/categories/{id}";
+  const sub = { name: "Groceries", kind: "expense", parentId: categoryId };
+  expect(await tryIt(page, "POST", "/api/v1/categories", sub)).toBe(201);
+  expect(await tryIt(page, "GET", "/api/v1/categories")).toBe(200);
+  const order = { kind: "expense", parentId: null, ids: [categoryId] };
+  expect(await tryIt(page, "PUT", "/api/v1/categories/order", order)).toBe(200);
+  expect(await tryIt(page, "PATCH", category, { color: "green" }, categoryId)).toBe(200);
+  expect(await tryIt(page, "POST", `${category}/archive`, undefined, categoryId)).toBe(200);
+  expect(await tryIt(page, "POST", `${category}/restore`, undefined, categoryId)).toBe(200);
+  expect(await tryIt(page, "DELETE", category, undefined, categoryId)).toBe(409);
+
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
 });

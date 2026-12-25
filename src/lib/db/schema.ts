@@ -17,6 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { ACCOUNT_TYPES } from "../../modules/accounts/types";
+import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_KINDS } from "../../modules/categories/types";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time("created_at").notNull().defaultNow();
@@ -256,5 +257,41 @@ export const entries = pgTable(
     }),
     index("entries_account_idx").on(t.accountId),
     index("entries_transaction_idx").on(t.transactionId),
+  ],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    parentId: uuid("parent_id"),
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull(),
+    name: text("name").notNull(),
+    icon: text("icon", { enum: CATEGORY_ICONS }).notNull().default("tag"),
+    color: text("color", { enum: CATEGORY_COLORS }).notNull().default("gray"),
+    position: integer("position").notNull(),
+    archivedAt: time("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("categories_id_vault_kind_key").on(t.id, t.vaultId, t.kind),
+    // A parent is always in the same vault and of the same kind.
+    foreignKey({
+      name: "categories_parent_fk",
+      columns: [t.parentId, t.vaultId, t.kind],
+      foreignColumns: [t.id, t.vaultId, t.kind],
+    }),
+    uniqueIndex("categories_active_name_idx")
+      .on(
+        t.vaultId,
+        t.kind,
+        sql`coalesce(${t.parentId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+        sql`lower(${t.name})`,
+      )
+      .where(sql`${t.archivedAt} is null`),
+    check("categories_kind_check", sql`${t.kind} in ('income', 'expense')`),
+    check("categories_not_own_parent_check", sql`${t.parentId} <> ${t.id}`),
   ],
 );
