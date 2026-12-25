@@ -16,6 +16,7 @@ export async function apiRequest<T>(
       headers: body === undefined ? undefined : { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    if (response.status === 204) return { ok: true, data: undefined as T };
     const json = await response.json();
     if (response.ok) return { ok: true, data: json as T };
     const { message, fields } = json.error;

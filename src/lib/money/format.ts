@@ -43,3 +43,12 @@ export function formatMoney(
     .join("");
   return showCode ? `${text} ${currency}` : text;
 }
+
+/** Reads a decimal string produced by `toDecimalString`, which always has every decimal place. */
+export const fromDecimalString = (value: string) => BigInt(value.replace(".", ""));
+
+/** Flips the sign of a typed amount. */
+export function negateAmount(value: string) {
+  const text = value.trim();
+  return text.startsWith("-") ? text.slice(1) : `-${text}`;
+}

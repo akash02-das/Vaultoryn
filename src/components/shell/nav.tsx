@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 const items = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Transactions", icon: ArrowLeftRight },
-  { label: "Accounts", icon: Landmark },
+  { label: "Accounts", href: "/accounts", icon: Landmark },
   { label: "Budgets", icon: PiggyBank },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -33,7 +33,7 @@ export function Nav() {
               {href ? (
                 <Link
                   href={href}
-                  aria-current={pathname === href ? "page" : undefined}
+                  aria-current={pathname.startsWith(href) ? "page" : undefined}
                   className={`${style} text-muted hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-primary`}
                 >
                   {content}
