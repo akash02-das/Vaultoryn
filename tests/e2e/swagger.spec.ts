@@ -8,11 +8,12 @@ const password = "correct horse battery";
 // A distinct client address keeps this test out of the other tests' sign-up rate limit.
 test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.20" } });
 
-async function tryIt(page: Page, method: string, url: string, body?: object) {
+async function tryIt(page: Page, method: string, url: string, body?: object, id?: string) {
   const block = page.locator(`.opblock-${method.toLowerCase()}`).filter({
     has: page.locator(`[data-path="${url}"]`),
   });
   await block.locator(".opblock-summary-control").click();
+  if (id) await block.locator('tr[data-param-name="id"] input').fill(id);
   if (body) await block.locator("textarea.body-param__text").fill(JSON.stringify(body));
   await block.getByRole("button", { name: "Execute" }).click();
   const status = block.locator(".live-responses-table tbody .response-col_status");
@@ -50,6 +51,18 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "POST", "/api/v1/vault", { name: "From Swagger" })).toBe(201);
   expect(await tryIt(page, "PATCH", "/api/v1/vault", { baseCurrency: "USD" })).toBe(200);
   expect(await tryIt(page, "GET", "/api/v1/me")).toBe(200);
+
+  const account = { name: "Cash", type: "cash", currency: "USD", openingBalance: "25.50" };
+  expect(await tryIt(page, "POST", "/api/v1/accounts", account)).toBe(201);
+  expect(await tryIt(page, "GET", "/api/v1/accounts")).toBe(200);
+  expect(await tryIt(page, "GET", "/api/v1/accounts/summary")).toBe(200);
+  const { accounts } = await (await page.request.get("/api/v1/accounts")).json();
+  const { id } = accounts[0];
+  const one = "/api/v1/accounts/{id}";
+  expect(await tryIt(page, "PATCH", one, { openingBalance: "30" }, id)).toBe(200);
+  expect(await tryIt(page, "POST", `${one}/archive`, undefined, id)).toBe(200);
+  expect(await tryIt(page, "POST", `${one}/restore`, undefined, id)).toBe(200);
+  expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
   expect(errors).toEqual([]);
   expect(external).toEqual([]);

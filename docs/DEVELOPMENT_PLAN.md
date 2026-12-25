@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete and awaiting your sign-off. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 is complete. Phase 1 backend is ready for review. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 

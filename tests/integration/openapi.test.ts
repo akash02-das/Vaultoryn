@@ -25,7 +25,7 @@ describe("API documentation", () => {
     const implemented: string[] = [];
     for (const file of routeFiles) {
       const exports = await import(path.join(root, file));
-      const url = `/api/v1/${path.dirname(file)}`;
+      const url = `/api/v1/${path.dirname(file).replace(/\[(\w+)\]/g, "{$1}")}`;
       for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
         if (method in exports) implemented.push(`${method} ${url}`);
       }
