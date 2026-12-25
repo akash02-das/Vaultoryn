@@ -16,6 +16,18 @@ pnpm dev                  # terminal 2, http://localhost:3000
 
 Without `SMTP_URL`, verification and reset emails are printed in the `pnpm dev` terminal and saved in `.mail/`.
 
+## API
+
+Swagger UI is at http://localhost:3000/api/docs while `pnpm dev` runs.
+
+1. Run `POST /api/auth/sign-up/email`, then open the verification link printed by `pnpm dev`.
+2. Run `POST /api/auth/sign-in/email`. The browser keeps the session cookie (the "Authorize" button is not needed).
+3. Try the `/api/v1` endpoints.
+
+To add an endpoint: define its contract in `src/modules/<feature>/contracts.ts`, implement it in
+`src/app/api/v1/.../route.ts` with `handle(contract, ...)`, and list the contracts in
+`src/lib/api/openapi.ts`. A test fails if routes and documentation differ.
+
 To use Docker instead of `pnpm db:start`: `docker compose up -d && pnpm db:setup`.
 
 ## Checks

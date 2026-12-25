@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Proposed, awaiting approval.** Once approved, this replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 backend is ready for review. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 
@@ -32,6 +32,10 @@ Only one phase is open at a time, and within it one feature at a time.
 This changes the blueprint, which used Next.js Server Actions for changes and left a REST API for later.
 
 ---
+
+## No predefined data
+
+A new user starts with an empty vault. Accounts, categories, budgets, goals and the vault name are all created by the user. The only built-in data is the list of supported currencies, and BDT is preselected as the base currency.
 
 ## Phase overview
 
@@ -92,9 +96,9 @@ This changes the blueprint, which used Next.js Server Actions for changes and le
 
 **Objective:** describe what money is for.
 
-**Features:** income and expense categories with one level of subcategories, default set for new vaults, icon and colour, rename, reorder, archive.
+**Features:** income and expense categories with one level of subcategories, icon and colour, rename, reorder, archive. No categories are pre-created.
 
-**Expected outcome:** every user starts with a sensible, editable category list.
+**Expected outcome:** each user builds a category list of their own.
 
 ## Phase 3: Transactions and transfers
 
@@ -136,7 +140,7 @@ This changes the blueprint, which used Next.js Server Actions for changes and le
 
 **Objective:** run it with real money, safely.
 
-**Features:** CSV export, settings page, delete account and all data, production hosting, real email, automated backups with a tested restore, error monitoring, invite-only registration.
+**Features:** CSV export, settings page, delete account and all data, production hosting behind a trusted proxy (sign-in limits rely on the client address it reports), real email, automated backups with a tested restore, error monitoring, invite-only registration.
 
 **Expected outcome:** you and invited people use it online. A full month of use follows before opening sign-up.
 

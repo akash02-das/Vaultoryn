@@ -1,0 +1,56 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+const email = "swagger@example.test";
+const password = "correct horse battery";
+
+// A distinct client address keeps this test out of the other tests' sign-up rate limit.
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.20" } });
+
+async function tryIt(page: Page, method: string, url: string, body?: object) {
+  const block = page.locator(`.opblock-${method.toLowerCase()}`).filter({
+    has: page.locator(`[data-path="${url}"]`),
+  });
+  await block.locator(".opblock-summary-control").click();
+  if (body) await block.locator("textarea.body-param__text").fill(JSON.stringify(body));
+  await block.getByRole("button", { name: "Execute" }).click();
+  const status = block.locator(".live-responses-table tbody .response-col_status");
+  await expect(status).toBeVisible();
+  const code = Number((await status.innerText()).trim().split(/\s/)[0]);
+  await block.locator(".opblock-summary-control").click();
+  return code;
+}
+
+test("register, sign in and create a vault entirely from Swagger UI", async ({ page }) => {
+  const errors: string[] = [];
+  const external: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (r) => !r.url().startsWith("http://localhost:3100") && external.push(r.url()));
+
+  await page.goto("/api/docs");
+  await expect(page.getByText("Vaultoryn API")).toBeVisible();
+
+  expect(await tryIt(page, "GET", "/api/v1/me")).toBe(401);
+  expect(await tryIt(page, "POST", "/api/auth/sign-up/email", { name: "S", email, password })).toBe(
+    200,
+  );
+
+  const outbox = ".data/e2e-mail";
+  await expect.poll(() => existsSync(outbox)).toBe(true);
+  const mail = readdirSync(outbox)
+    .map((file) => JSON.parse(readFileSync(path.join(outbox, file), "utf8")))
+    .find((m) => m.to === email);
+  await page.request.get(mail.text.match(/https?:\/\/\S+/)[0]);
+  await page.context().clearCookies();
+  await page.reload();
+
+  expect(await tryIt(page, "POST", "/api/auth/sign-in/email", { email, password })).toBe(200);
+  expect(await tryIt(page, "GET", "/api/v1/vault")).toBe(404);
+  expect(await tryIt(page, "POST", "/api/v1/vault", { name: "From Swagger" })).toBe(201);
+  expect(await tryIt(page, "PATCH", "/api/v1/vault", { baseCurrency: "USD" })).toBe(200);
+  expect(await tryIt(page, "GET", "/api/v1/me")).toBe(200);
+
+  expect(errors).toEqual([]);
+  expect(external).toEqual([]);
+});

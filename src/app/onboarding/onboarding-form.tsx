@@ -13,13 +13,13 @@ import {
 import { formatMoney, type NumberFormat } from "@/lib/money/format";
 import { createVaultAction, type CreateVaultState } from "./actions";
 
-export function OnboardingForm({ defaultName }: { defaultName: string }) {
+export function OnboardingForm() {
   const [state, action, pending] = useActionState<CreateVaultState, FormData>(
     createVaultAction,
     {},
   );
   // Controlled, so choices survive the form reset React performs after an action.
-  const [name, setName] = useState(defaultName);
+  const [name, setName] = useState("");
   const [currency, setCurrency] = useState<CurrencyCode>(DEFAULT_CURRENCY);
   const [numberFormat, setNumberFormat] = useState<NumberFormat>("south_asian");
   const sample = 125000n * 10n ** BigInt(CURRENCIES[currency].decimals);

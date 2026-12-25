@@ -35,6 +35,8 @@ test("two people get separate vaults", async ({ browser }) => {
   const rahim = await (await browser.newContext()).newPage();
   await register(rahim, "Rahim Uddin", "rahim@example.test");
   await expect(rahim.getByText("৳ 1,25,000.00")).toBeVisible();
+  await expect(rahim.getByLabel("Vault name")).toHaveValue("");
+  await rahim.getByLabel("Vault name").fill("Rahim's vault");
   await rahim.getByRole("button", { name: "Create vault" }).click();
   await expect(rahim).toHaveURL(/\/dashboard$/);
   await expect(rahim.getByText("Rahim's vault")).toBeVisible();
@@ -44,6 +46,7 @@ test("two people get separate vaults", async ({ browser }) => {
   await register(nimali, "Nimali Perera", "nimali@example.test");
   await nimali.getByLabel("Base currency").selectOption("LKR");
   await nimali.getByLabel("Number format").selectOption("international");
+  await nimali.getByLabel("Vault name").fill("Nimali's vault");
   await nimali.getByRole("button", { name: "Create vault" }).click();
   await expect(nimali.getByText("Nimali's vault")).toBeVisible();
   await expect(nimali.getByText("Rahim's vault")).toHaveCount(0);
@@ -55,6 +58,7 @@ test("two people get separate vaults", async ({ browser }) => {
 test("password reset and sign out", async ({ page }) => {
   const email = "reset@example.test";
   await register(page, "Reset Person", email);
+  await page.getByLabel("Vault name").fill("Home");
   await page.getByRole("button", { name: "Create vault" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

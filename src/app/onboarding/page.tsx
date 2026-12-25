@@ -19,7 +19,7 @@ export default async function OnboardingPage() {
       </div>
       <Card>
         <h1 className="mb-4 font-display text-xl font-semibold">Set up your vault</h1>
-        <OnboardingForm defaultName={`${user.name.split(" ")[0]}'s vault`} />
+        <OnboardingForm />
       </Card>
     </main>
   );

@@ -20,6 +20,7 @@ async function main() {
       MAIL_OUTBOX: ".data/e2e-mail",
       ALLOWED_SIGNUP_EMAILS: "",
       PASSWORD_BREACH_CHECK: "false",
+      API_DOCS: "true",
     },
   });
 

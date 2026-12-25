@@ -2,7 +2,9 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { openAPI } from "better-auth/plugins";
 import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned";
+import { DISABLED_AUTH_PATHS } from "./auth-paths";
 import { db } from "./db";
 import * as schema from "./db/schema";
 import { env } from "./env";
@@ -12,6 +14,7 @@ export const auth = betterAuth({
   appName: "Vaultoryn",
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
+  disabledPaths: DISABLED_AUTH_PATHS,
   database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
   emailAndPassword: {
     enabled: true,
@@ -62,6 +65,7 @@ export const auth = betterAuth({
   rateLimit: { storage: "database", enabled: env.NODE_ENV === "production" },
   plugins: [
     haveIBeenPwned({ enabled: env.PASSWORD_BREACH_CHECK === "true" }),
+    openAPI({ disableDefaultReference: true }), // used to generate the Swagger entries
     nextCookies(), // must stay last
   ],
 });

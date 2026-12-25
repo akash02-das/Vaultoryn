@@ -1,0 +1,74 @@
+import type { z } from "zod";
+import { auth } from "@/lib/auth";
+import { env } from "@/lib/env";
+import type { Contract } from "./contract";
+import { ApiError, databaseCode } from "./errors";
+
+const MAX_BODY_BYTES = 64 * 1024;
+
+type Session = NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>;
+type Input<Body> = Body extends z.ZodType ? z.output<Body> : undefined;
+
+function reply(status: number, body: unknown) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+/** Cookie sessions are sent automatically by browsers, so changes must come from our own origin. */
+function assertSameOrigin(request: Request) {
+  if (request.headers.get("origin") !== new URL(env.BETTER_AUTH_URL).origin) {
+    throw new ApiError(403, "BAD_ORIGIN", "Request origin is not allowed");
+  }
+}
+
+async function readBody(request: Request, schema: z.ZodType) {
+  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+    throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the request body as application/json");
+  }
+  const text = await request.text();
+  if (Buffer.byteLength(text) > MAX_BODY_BYTES) {
+    throw new ApiError(413, "PAYLOAD_TOO_LARGE", "Request body is too large");
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new ApiError(400, "INVALID_JSON", "Request body is not valid JSON");
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    const fields = Object.fromEntries(
+      parsed.error.issues.map((issue) => [issue.path.join(".") || "body", issue.message]),
+    );
+    throw new ApiError(422, "VALIDATION_FAILED", "Check the highlighted fields", fields);
+  }
+  return parsed.data;
+}
+
+export function handle<Body extends z.ZodType | undefined>(
+  contract: Contract<Body>,
+  work: (input: { user: Session["user"]; body: Input<Body> }) => Promise<unknown>,
+) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      if (contract.method !== "get") assertSameOrigin(request);
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session) throw new ApiError(401, "UNAUTHENTICATED", "Sign in to continue");
+      const body = contract.body ? await readBody(request, contract.body) : undefined;
+      const result = await work({ user: session.user, body: body as Input<Body> });
+      // Parsing strips anything the documentation does not promise.
+      return reply(contract.status ?? 200, contract.response.parse(result));
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const { code, message, fields } = error;
+        return reply(error.status, { error: { code, message, fields } });
+      }
+      // Only the type and database code: messages can contain query values (amounts, names).
+      console.error(
+        `[api] ${contract.method.toUpperCase()} ${contract.path} failed`,
+        (error as Error)?.name,
+        databaseCode(error) ?? "",
+      );
+      return reply(500, { error: { code: "INTERNAL", message: "Something went wrong" } });
+    }
+  };
+}

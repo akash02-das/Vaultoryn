@@ -17,7 +17,12 @@ const schema = z.object({
         .filter(Boolean),
     ),
   PASSWORD_BREACH_CHECK: z.enum(["true", "false"]).default("true"),
+  API_DOCS: z.enum(["true", "false"]).optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 
 export const env = schema.parse(process.env);
+
+/** Swagger UI is on in development and off in production unless explicitly enabled. */
+export const apiDocsEnabled =
+  env.API_DOCS === "true" || (env.API_DOCS !== "false" && env.NODE_ENV !== "production");
