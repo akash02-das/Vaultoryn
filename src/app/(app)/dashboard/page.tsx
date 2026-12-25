@@ -25,7 +25,7 @@ export default async function DashboardPage() {
       href: "/accounts",
     },
     {
-      label: "Create your categories",
+      label: "Set up your categories",
       done: categories.length > 0,
       href: "/settings/categories",
     },

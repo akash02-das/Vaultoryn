@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AddDefaultsButton } from "@/components/categories/add-defaults-button";
 import { CategoryList } from "@/components/categories/category-list";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -52,7 +53,7 @@ export default async function CategoriesPage({
         <Card>
           <p className="text-sm text-muted">
             {categories.length === 0
-              ? `No ${kind} categories yet. Create the ones that match how you ${kind === "expense" ? "spend" : "earn"}.`
+              ? `No ${kind} categories. Add the defaults below, or create your own.`
               : "All of these categories are archived."}
           </p>
         </Card>
@@ -68,6 +69,8 @@ export default async function CategoriesPage({
           {showArchived ? "Hide archived" : `Show archived (${hidden})`}
         </Link>
       )}
+
+      <AddDefaultsButton />
     </div>
   );
 }

@@ -47,7 +47,7 @@ test("add accounts and see them totalled", async ({ browser }) => {
   await page.getByRole("link", { name: "Dashboard" }).click();
   await expect(main(page)).toContainText("৳ 1,20,000.00");
   await expect(main(page)).toContainText("USD: $200.50");
-  await expect(main(page).getByLabel("Done", { exact: true })).toHaveCount(2);
+  await expect(main(page).getByLabel("Done", { exact: true })).toHaveCount(3);
 
   await page.getByRole("link", { name: "Accounts", exact: true }).click();
   // Rows sit flush in their card.

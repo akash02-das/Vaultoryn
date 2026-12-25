@@ -5,12 +5,25 @@ async function freshUser(
   browser: Browser,
   email: string,
   options: Parameters<typeof newClient>[1] = {},
+  keepDefaults = false,
 ) {
   const page = await newClient(browser, options);
   await register(page, "Category Tester", email);
   await createVault(page, "Categories");
+  if (!keepDefaults) await deleteAll(page);
   await page.goto("/settings/categories");
   return page;
+}
+
+/** Empties the vault of its default categories, through the same API the app uses. */
+async function deleteAll(page: Page) {
+  const { categories } = await (await page.request.get("/api/v1/categories")).json();
+  for (const { id } of categories) {
+    const response = await page.request.delete(`/api/v1/categories/${id}`, {
+      headers: { origin: "http://localhost:3100" },
+    });
+    expect(response.status()).toBe(204);
+  }
 }
 
 const main = (page: Page) => page.getByRole("main");
@@ -23,9 +36,32 @@ async function add(page: Page, name: string) {
   await expect(rows(page).filter({ hasText: name })).toBeVisible();
 }
 
+test("a new vault has default categories, which can be deleted and added back", async ({
+  browser,
+}) => {
+  const page = await freshUser(browser, "cat-defaults@example.test", {}, true);
+  await expect(rows(page)).toHaveCount(13);
+  await page.getByRole("link", { name: "Income", exact: true }).click();
+  await expect(rows(page)).toHaveCount(6);
+
+  await page.getByRole("link", { name: "Edit Salary" }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(rows(page)).toHaveCount(5);
+
+  await page.route("**/api/v1/categories/defaults", (route) => route.abort());
+  await page.getByRole("button", { name: "Add default categories" }).click();
+  await expect(main(page).getByRole("alert")).toContainText("Could not reach");
+  await page.unroute("**/api/v1/categories/defaults");
+
+  await page.getByRole("button", { name: "Add default categories" }).click();
+  await expect(rows(page)).toHaveCount(6);
+  await expect(rows(page).filter({ hasText: "Salary" })).toBeVisible();
+});
+
 test("build a category tree from nothing", async ({ browser }) => {
   const page = await freshUser(browser, "cat-build@example.test");
-  await expect(main(page)).toContainText("No expense categories yet");
+  await expect(main(page)).toContainText("No expense categories");
 
   await page.getByRole("link", { name: "Add category" }).click();
   await page.getByLabel("Category name").fill("Food");
@@ -45,7 +81,7 @@ test("build a category tree from nothing", async ({ browser }) => {
   await expect(rows(page)).toHaveText(["Food", "Groceries", "Transport"]);
 
   await page.getByRole("link", { name: "Income", exact: true }).click();
-  await expect(main(page)).toContainText("No income categories yet");
+  await expect(main(page)).toContainText("No income categories");
   await add(page, "Salary");
   await expect(rows(page)).toHaveText(["Salary"]);
 

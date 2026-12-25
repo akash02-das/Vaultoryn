@@ -67,7 +67,7 @@ Priority: **M** = MVP, **E** = essential, soon after MVP, **A** = advanced.
 | Transactions | Income, expense, transfer; edit, delete with undo; payee, notes | M |
 | Transactions | Search, filter, sort, pagination, bulk recategorise | M |
 | Transactions | Split across categories, tags | E |
-| Categories | Two levels, icon and colour, archive; all created by the user, none predefined | M |
+| Categories | Two levels, icon and colour, archive; defaults provided, all editable and deletable | M |
 | Dashboard | Balances, month income and expense, budget status, recent activity, charts | M |
 | Budgets | Monthly limit per category, progress, copy last month | M |
 | Budgets | Rollover of unused amounts | E |
@@ -197,7 +197,7 @@ src/
 Rules: UI never queries the database directly; services never import React or Next.js; modules talk to each other through services. This lets a REST API or mobile client be added without rewriting business logic.
 
 ### Key user flows
-1. **First run:** sign up, verify email, confirm base currency (BDT preselected) and number format, add accounts with opening balances, create categories, add first transaction.
+1. **First run:** sign up, verify email, confirm base currency (BDT preselected) and number format, add accounts with opening balances, review the default categories, add first transaction.
 2. **Daily:** open quick add, amount, category (suggested), save.
 3. **Transfer:** pick from and to accounts, amount, optional fee (saved as a linked expense).
 4. **Monthly:** review last month, copy and adjust budgets, reconcile accounts.
