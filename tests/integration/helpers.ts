@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { user } from "@/lib/db/schema";
+import { withVault } from "@/lib/db/tenant";
+import { categories, user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { createVault } from "@/modules/vaults/service";
 
@@ -48,6 +49,11 @@ export async function person(email: string, vault = true): Promise<Person> {
   const [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
   if (vault) await createVault(row!.id, { name: email });
   return { id: row!.id, cookie };
+}
+
+/** For tests that need to begin without the default categories. */
+export async function clearCategories(userId: string) {
+  await withVault(userId, (tx) => tx.delete(categories));
 }
 
 /** The second argument Next.js gives a `[id]` route. */

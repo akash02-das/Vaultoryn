@@ -38,11 +38,22 @@ export const createCategoryContract = defineContract({
   path: "/api/v1/categories",
   tag,
   summary: "Add a category or subcategory",
-  description: "A new vault has no categories. Subcategories go one level deep.",
+  description: "Subcategories go one level deep.",
   body: createCategorySchema,
   response: category,
   status: 201,
   errors: { ...noVault, 409: nameTaken },
+});
+
+export const addDefaultCategoriesContract = defineContract({
+  method: "post",
+  path: "/api/v1/categories/defaults",
+  tag,
+  summary: "Add any default categories you are missing",
+  description:
+    "New vaults already have them. Nothing is duplicated, and your own categories are not changed.",
+  response: list,
+  errors: noVault,
 });
 
 export const orderCategoriesContract = defineContract({
@@ -110,6 +121,7 @@ export const restoreCategoryContract = defineContract({
 export const categoryContracts = [
   listCategoriesContract,
   createCategoryContract,
+  addDefaultCategoriesContract,
   orderCategoriesContract,
   getCategoryContract,
   updateCategoryContract,

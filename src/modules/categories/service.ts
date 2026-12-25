@@ -5,6 +5,7 @@ import { inVault } from "@/lib/db/in-vault";
 import { categories } from "@/lib/db/schema";
 import type { VaultContext } from "@/lib/db/tenant";
 import { DomainError } from "@/lib/errors";
+import { DEFAULT_CATEGORIES } from "./defaults";
 import type { CategoryKind } from "./types";
 import { createCategorySchema, orderCategoriesSchema, updateCategorySchema } from "./validation";
 
@@ -95,6 +96,30 @@ async function nextPosition(tx: Tx, kind: CategoryKind, parentId: string | null)
       ),
     );
   return row!.next;
+}
+
+/**
+ * Adds each default the vault lacks, after the user's own. A top-level category with the same name,
+ * even an archived one, counts as present, so nothing is duplicated or brought back.
+ */
+export async function insertDefaultCategories(tx: Tx, vaultId: string) {
+  const taken = new Set(
+    (await allRows(tx))
+      .filter((row) => row.parentId === null)
+      .map((row) => `${row.kind}:${row.name.toLowerCase()}`),
+  );
+  for (const item of DEFAULT_CATEGORIES) {
+    if (taken.has(`${item.kind}:${item.name.toLowerCase()}`)) continue;
+    const position = await nextPosition(tx, item.kind, null);
+    await tx.insert(categories).values({ ...item, vaultId, position });
+  }
+}
+
+export function addDefaultCategories(userId: string) {
+  return write(userId, async (tx, { vaultId }) => {
+    await insertDefaultCategories(tx, vaultId);
+    return readTree(tx, {});
+  });
 }
 
 export function listCategories(userId: string, filter: Filter = {}) {

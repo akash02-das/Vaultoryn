@@ -36,7 +36,8 @@ export const createVaultContract = defineContract({
   path: "/api/v1/vault",
   tag: "Vault",
   summary: "Create your vault",
-  description: "Each user has one vault. The base currency is BDT unless you choose another.",
+  description:
+    "Each user has one vault. The base currency is BDT unless you choose another. It starts with default categories, which you can change or delete.",
   body: createVaultSchema.strict(),
   response: vault,
   status: 201,

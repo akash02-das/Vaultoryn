@@ -7,6 +7,7 @@ vi.hoisted(() => {
 vi.mock("@/lib/mail", () => ({ sendMail: async () => {} }));
 
 import * as archive from "@/app/api/v1/categories/[id]/archive/route";
+import * as defaults from "@/app/api/v1/categories/defaults/route";
 import * as restore from "@/app/api/v1/categories/[id]/restore/route";
 import * as one from "@/app/api/v1/categories/[id]/route";
 import * as order from "@/app/api/v1/categories/order/route";
@@ -14,7 +15,8 @@ import * as list from "@/app/api/v1/categories/route";
 import { pool } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 import { withVault } from "@/lib/db/tenant";
-import { ctx, person, request, type Person } from "./helpers";
+import { DEFAULT_CATEGORIES } from "@/modules/categories/defaults";
+import { clearCategories, ctx, person, request, type Person } from "./helpers";
 
 type Category = { id: string; name: string; parentId: string | null; archived: boolean };
 
@@ -26,6 +28,9 @@ beforeAll(async () => {
   mina = await person("mina@example.test");
   tariq = await person("tariq@example.test");
   novault = await person("cat-novault@example.test", false);
+  // The tests below build their own trees.
+  await clearCategories(mina.id);
+  await clearCategories(tariq.id);
 });
 afterAll(() => pool.end());
 
@@ -66,7 +71,7 @@ let transport: Category;
 let salary: Category;
 
 describe("categories", () => {
-  it("has none until the user creates them", async () => {
+  it("can be emptied completely", async () => {
     expect(await all(mina)).toEqual([]);
     await fails(await create(novault, { name: "x", kind: "expense" }), 404, "VAULT_NOT_FOUND");
   });
@@ -206,6 +211,53 @@ describe("categories", () => {
     for (const row of rows) {
       if (row.parentId) expect(parentOf.get(row.parentId)).toBeNull();
     }
+  });
+});
+
+describe("default categories", () => {
+  const addDefaults = (user: Person) => defaults.POST(send(user, "POST", "/defaults"));
+  const expected = DEFAULT_CATEGORIES.map((c) => c.name);
+  let nadia: Person;
+
+  beforeAll(async () => {
+    nadia = await person("nadia@example.test");
+  });
+
+  it("come with a new vault, each one deletable", async () => {
+    expect(await names(nadia)).toEqual(expected);
+    for (const category of await all(nadia)) {
+      expect((await remove(nadia, category.id)).status).toBe(204);
+    }
+    expect(await all(nadia)).toEqual([]);
+  });
+
+  it("can be added again without touching or duplicating the user's own", async () => {
+    const mine = await added(nadia, "FOOD", { color: "teal" });
+    const salary = await added(nadia, "Salary", { kind: "income" });
+    await archived(nadia, salary.id);
+
+    expect((await addDefaults(nadia)).status).toBe(200);
+    expect((await addDefaults(nadia)).status).toBe(200);
+    const after = await all(nadia, "?includeArchived=true");
+    expect(after).toHaveLength(DEFAULT_CATEGORIES.length);
+    expect(after[0]).toMatchObject({ id: mine.id, name: "FOOD", color: "teal" });
+    expect(after.find((c) => c.id === salary.id)).toMatchObject({ archived: true });
+  });
+
+  it("are not duplicated by simultaneous requests", async () => {
+    await clearCategories(nadia.id);
+    await Promise.all([addDefaults(nadia), addDefaults(nadia), addDefaults(nadia)]);
+    expect(await names(nadia)).toEqual(expected);
+  });
+
+  it("need a vault and our own origin", async () => {
+    await fails(await addDefaults(novault), 404, "VAULT_NOT_FOUND");
+    const forged = request(url("/defaults"), {
+      method: "POST",
+      cookie: nadia.cookie,
+      origin: "https://evil.example",
+    });
+    expect((await defaults.POST(forged)).status).toBe(403);
   });
 });
 
