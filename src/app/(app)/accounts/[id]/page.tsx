@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AccountActions } from "@/components/accounts/account-actions";
+import { ArchiveActions } from "@/components/ui/archive-actions";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
@@ -48,7 +48,14 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           ))}
         </dl>
       </Card>
-      <AccountActions id={account.id} archived={account.archived} />
+      <ArchiveActions
+        path={`/api/v1/accounts/${account.id}`}
+        listHref="/accounts"
+        noun="account"
+        archived={account.archived}
+        archiveMessage="It is hidden and left out of net worth. Its history is kept and you can restore it."
+        deleteMessage="This cannot be undone. Only accounts with no transactions can be deleted."
+      />
     </div>
   );
 }

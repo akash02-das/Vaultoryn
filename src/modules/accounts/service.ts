@@ -2,9 +2,10 @@ import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "@/lib/db";
 import { accounts, entries, transactions, vaults } from "@/lib/db/schema";
-import { withVault, type VaultContext } from "@/lib/db/tenant";
+import { inVault as runInVault } from "@/lib/db/in-vault";
+import type { VaultContext } from "@/lib/db/tenant";
 import { todayIn } from "@/lib/dates";
-import { databaseCode, DomainError } from "@/lib/errors";
+import { DomainError } from "@/lib/errors";
 import type { CurrencyCode } from "@/lib/money/currencies";
 import { toDecimalString } from "@/lib/money/format";
 import { parseAmount } from "@/lib/money/parse";
@@ -13,26 +14,13 @@ import { createAccountSchema, updateAccountSchema } from "./validation";
 const accountNotFound = () =>
   new DomainError("not_found", "ACCOUNT_NOT_FOUND", "Account not found");
 
-async function inVault<T>(userId: string, work: (tx: Tx, context: VaultContext) => Promise<T>) {
-  try {
-    // Wrapped so that "no vault" can be told apart from a result that is itself null.
-    const outcome = await withVault(userId, async (tx, context) => ({
-      value: await work(tx, context),
-    }));
-    if (!outcome) {
-      throw new DomainError("not_found", "VAULT_NOT_FOUND", "Create your vault first");
-    }
-    return outcome.value;
-  } catch (error) {
-    // The only unique rule a user can break here is the account name.
-    if (databaseCode(error) === "23505") {
-      throw new DomainError("conflict", "ACCOUNT_NAME_TAKEN", "You already use this name", {
-        name: "You already have an account with this name",
-      });
-    }
-    throw error;
-  }
-}
+const nameTaken = () =>
+  new DomainError("conflict", "ACCOUNT_NAME_TAKEN", "You already use this name", {
+    name: "You already have an account with this name",
+  });
+
+const inVault = <T>(userId: string, work: (tx: Tx, context: VaultContext) => Promise<T>) =>
+  runInVault(userId, nameTaken, work);
 
 async function vaultSettings(tx: Tx, vaultId: string) {
   const [vault] = await tx

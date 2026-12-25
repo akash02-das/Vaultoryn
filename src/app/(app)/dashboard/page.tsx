@@ -5,14 +5,16 @@ import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { requireVault } from "@/lib/session";
 import { listAccounts, summarizeAccounts } from "@/modules/accounts/service";
+import { listCategories } from "@/modules/categories/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const { user, vault } = await requireVault();
-  const [summary, accounts] = await Promise.all([
+  const [summary, accounts, categories] = await Promise.all([
     summarizeAccounts(user.id),
     listAccounts(user.id, { includeArchived: true }),
+    listCategories(user.id, { includeArchived: true }),
   ]);
   const { numberFormat } = vault;
   const steps = [
@@ -21,6 +23,11 @@ export default async function DashboardPage() {
       label: "Add your accounts and opening balances",
       done: accounts.length > 0,
       href: "/accounts",
+    },
+    {
+      label: "Set up your categories",
+      done: categories.length > 0,
+      href: "/settings/categories",
     },
     { label: "Record your first transaction", done: false },
     { label: "Set a monthly budget", done: false },

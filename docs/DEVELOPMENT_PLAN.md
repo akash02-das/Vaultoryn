@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete. Phase 1 (backend and screens) is built and awaiting sign-off. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 is complete. Phase 2 (backend and screens) is built and awaiting sign-off. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 
@@ -33,9 +33,9 @@ This changes the blueprint, which used Next.js Server Actions for changes and le
 
 ---
 
-## No predefined data
+## Predefined data
 
-A new user starts with an empty vault. Accounts, categories, budgets, goals and the vault name are all created by the user. The only built-in data is the list of supported currencies, and BDT is preselected as the base currency.
+A new vault starts with a default set of income and expense categories, which the user can change, archive or delete. Accounts, budgets, goals and the vault name are all created by the user. Other built-in data is limited to the list of supported currencies, with BDT preselected as the base currency.
 
 ## Phase overview
 
@@ -96,9 +96,9 @@ A new user starts with an empty vault. Accounts, categories, budgets, goals and 
 
 **Objective:** describe what money is for.
 
-**Features:** income and expense categories with one level of subcategories, icon and colour, rename, reorder, archive. No categories are pre-created.
+**Features:** income and expense categories with one level of subcategories, icon and colour, rename, reorder, archive. A default set for new vaults, deletable.
 
-**Expected outcome:** each user builds a category list of their own.
+**Expected outcome:** each user starts with a usable list and shapes it into their own.
 
 ## Phase 3: Transactions and transfers
 

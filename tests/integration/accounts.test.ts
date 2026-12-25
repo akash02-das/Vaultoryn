@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -12,26 +11,16 @@ import * as restore from "@/app/api/v1/accounts/[id]/restore/route";
 import * as one from "@/app/api/v1/accounts/[id]/route";
 import * as list from "@/app/api/v1/accounts/route";
 import * as summary from "@/app/api/v1/accounts/summary/route";
-import { db, pool } from "@/lib/db";
+import { pool } from "@/lib/db";
 import { accounts, entries, transactions } from "@/lib/db/schema";
 import { withVault } from "@/lib/db/tenant";
 import { todayIn } from "@/lib/dates";
-import { createVault } from "@/modules/vaults/service";
-import { request, signedInUser } from "./helpers";
+import { ctx, person, request, type Person } from "./helpers";
 
-type User = { id: string; cookie: string };
+type User = Person;
 let rana: User;
 let sumi: User;
 let novault: User;
-
-async function person(email: string, vault = true): Promise<User> {
-  const cookie = await signedInUser(email);
-  const { rows } = await db.execute<{ id: string }>(
-    sql`select id from "user" where email = ${email}`,
-  );
-  if (vault) await createVault(rows[0]!.id, { name: email });
-  return { id: rows[0]!.id, cookie };
-}
 
 beforeAll(async () => {
   rana = await person("rana@example.test");
@@ -40,7 +29,6 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 
-const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const url = (path = "") => `/api/v1/accounts${path}`;
 
 const create = (user: User, body: object) =>

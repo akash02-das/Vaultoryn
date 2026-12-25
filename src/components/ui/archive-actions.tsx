@@ -7,7 +7,18 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Notice } from "@/components/ui/notice";
 import { apiRequest } from "@/lib/api/client";
 
-export function AccountActions({ id, archived }: { id: string; archived: boolean }) {
+export function ArchiveActions(props: {
+  /** API path of the item. */
+  path: `/api/v1/${string}`;
+  /** Where to go once it is deleted. */
+  listHref: string;
+  /** What the item is called, such as "account". */
+  noun: string;
+  archived: boolean;
+  archiveMessage: string;
+  deleteMessage: string;
+}) {
+  const { path, noun, archived } = props;
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -24,7 +35,7 @@ export function AccountActions({ id, archived }: { id: string; archived: boolean
       return;
     }
     startRefresh(() => {
-      if (method === "DELETE") router.push("/accounts");
+      if (method === "DELETE") router.push(props.listHref);
       router.refresh();
     });
   }
@@ -38,25 +49,25 @@ export function AccountActions({ id, archived }: { id: string; archived: boolean
           <Button
             variant="secondary"
             disabled={disabled}
-            onClick={() => run("POST", `/api/v1/accounts/${id}/restore`)}
+            onClick={() => run("POST", `${path}/restore`)}
           >
             Restore
           </Button>
         ) : (
           <ConfirmButton
             label="Archive"
-            title="Archive this account?"
-            message="It is hidden and left out of net worth. Its history is kept and you can restore it."
+            title={`Archive this ${noun}?`}
+            message={props.archiveMessage}
             disabled={disabled}
-            onConfirm={() => run("POST", `/api/v1/accounts/${id}/archive`)}
+            onConfirm={() => run("POST", `${path}/archive`)}
           />
         )}
         <ConfirmButton
           label="Delete"
-          title="Delete this account?"
-          message="This cannot be undone. Only accounts with no transactions can be deleted."
+          title={`Delete this ${noun}?`}
+          message={props.deleteMessage}
           disabled={disabled}
-          onConfirm={() => run("DELETE", `/api/v1/accounts/${id}`)}
+          onConfirm={() => run("DELETE", path)}
         />
       </div>
     </div>
