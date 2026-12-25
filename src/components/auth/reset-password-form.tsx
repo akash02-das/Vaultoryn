@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { authClient } from "@/lib/auth-client";
+import { reachable } from "./reachable";
 import { resetSchema } from "./schemas";
 
 export function ResetPasswordForm({ token }: { token?: string }) {
@@ -19,7 +20,9 @@ export function ResetPasswordForm({ token }: { token?: string }) {
 
   const submit = form.handleSubmit(async ({ password }) => {
     setError(undefined);
-    const result = await authClient.resetPassword({ newPassword: password, token: token! });
+    const result = await reachable(
+      authClient.resetPassword({ newPassword: password, token: token! }),
+    );
     if (result.error) setError(result.error.message ?? "Could not reset the password");
     else setDone(true);
   });

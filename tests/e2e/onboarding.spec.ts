@@ -1,38 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-
-const outbox = ".data/e2e-mail";
-const password = "correct horse battery";
-
-async function emailedLink(to: string, subject: RegExp) {
-  let link = "";
-  await expect
-    .poll(() => {
-      if (!existsSync(outbox)) return "";
-      const mail = readdirSync(outbox)
-        .sort()
-        .map((file) => JSON.parse(readFileSync(path.join(outbox, file), "utf8")))
-        .findLast((m) => m.to === to && subject.test(m.subject));
-      return (link = mail?.text.match(/https?:\/\/\S+/)?.[0] ?? "");
-    })
-    .not.toBe("");
-  return link;
-}
-
-async function register(page: Page, name: string, email: string) {
-  await page.goto("/sign-up");
-  await page.getByLabel("Name").fill(name);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("status")).toContainText("verification link");
-  await page.goto(await emailedLink(email, /Verify/));
-  await expect(page).toHaveURL(/\/onboarding$/);
-}
+import { expect, test } from "@playwright/test";
+import { emailedLink, newClient, register } from "./helpers";
 
 test("two people get separate vaults", async ({ browser }) => {
-  const rahim = await (await browser.newContext()).newPage();
+  const rahim = await newClient(browser);
   await register(rahim, "Rahim Uddin", "rahim@example.test");
   await expect(rahim.getByText("৳ 1,25,000.00")).toBeVisible();
   await expect(rahim.getByLabel("Vault name")).toHaveValue("");
@@ -42,7 +12,7 @@ test("two people get separate vaults", async ({ browser }) => {
   await expect(rahim.getByText("Rahim's vault")).toBeVisible();
   await expect(rahim.getByText("৳ 0.00")).toBeVisible();
 
-  const nimali = await (await browser.newContext()).newPage();
+  const nimali = await newClient(browser);
   await register(nimali, "Nimali Perera", "nimali@example.test");
   await nimali.getByLabel("Base currency").selectOption("LKR");
   await nimali.getByLabel("Number format").selectOption("international");
@@ -55,7 +25,8 @@ test("two people get separate vaults", async ({ browser }) => {
   await expect(nimali.getByText("LKR")).toBeVisible();
 });
 
-test("password reset and sign out", async ({ page }) => {
+test("password reset and sign out", async ({ browser }) => {
+  const page = await newClient(browser);
   const email = "reset@example.test";
   await register(page, "Reset Person", email);
   await page.getByLabel("Vault name").fill("Home");

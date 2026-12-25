@@ -10,19 +10,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { authClient } from "@/lib/auth-client";
+import { reachable } from "./reachable";
 import { signInSchema } from "./schemas";
 
-export function SignInForm() {
+export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
   const router = useRouter();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<string | undefined>(
+    linkFailed
+      ? "That verification link is invalid or has expired. Sign in to get a new one."
+      : undefined,
+  );
   const form = useForm<z.infer<typeof signInSchema>>({ resolver: zodResolver(signInSchema) });
   const { errors, isSubmitting } = form.formState;
 
   const submit = form.handleSubmit(async (values) => {
     setError(undefined);
-    const result = await authClient.signIn.email({ ...values, callbackURL: "/dashboard" });
+    const result = await reachable(
+      authClient.signIn.email({ ...values, callbackURL: "/onboarding" }),
+    );
     if (!result.error) {
-      router.push("/dashboard");
+      router.push("/onboarding");
       router.refresh();
       return;
     }

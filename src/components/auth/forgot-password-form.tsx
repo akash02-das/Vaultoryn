@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { authClient } from "@/lib/auth-client";
+import { reachable } from "./reachable";
 import { forgotSchema } from "./schemas";
 
 export function ForgotPasswordForm() {
@@ -19,7 +20,9 @@ export function ForgotPasswordForm() {
 
   const submit = form.handleSubmit(async ({ email }) => {
     setError(undefined);
-    const result = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
+    const result = await reachable(
+      authClient.requestPasswordReset({ email, redirectTo: "/reset-password" }),
+    );
     if (result.error) setError(result.error.message ?? "Could not send the link");
     else setSent(true);
   });

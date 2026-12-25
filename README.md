@@ -32,11 +32,11 @@ To use Docker instead of `pnpm db:start`: `docker compose up -d && pnpm db:setup
 
 ## Checks
 
-| Command                       | What it does                                                                           |
-| ----------------------------- | -------------------------------------------------------------------------------------- |
-| `pnpm lint`, `pnpm typecheck` | Static checks                                                                          |
-| `pnpm test`                   | Unit and database tests (recreates `vaultoryn_test`)                                   |
-| `pnpm build && pnpm test:e2e` | Browser tests on a production build (recreates `vaultoryn_e2e`; stop `pnpm dev` first) |
+| Command                       | What it does                                                                                             |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`, `pnpm typecheck` | Static checks                                                                                            |
+| `pnpm test`                   | Unit and database tests (recreates `vaultoryn_test`)                                                     |
+| `pnpm build && pnpm test:e2e` | Browser tests on a production build: flows, accessibility, mobile to desktop (recreates `vaultoryn_e2e`) |
 
 ## Changing the database
 

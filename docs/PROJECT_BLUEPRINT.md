@@ -2,7 +2,7 @@
 
 > Your financial world, in one vault.
 
-Status: **Revision 2** (26 December 2026). **Phase 0 is built**; see the [README](../README.md) to run it.
+Status: **Revision 2** (26 December 2026). **Phase 0 is complete**; see the [README](../README.md) to run it.
 
 Built differently from section 5 in Phase 0: TypeScript 6.0 (lint tools do not support 7 yet), PostgreSQL 18 runs from the project itself because Docker needs extra permissions on this machine, and interface components are hand-written (shadcn/ui can be added when dialogs are needed).
 

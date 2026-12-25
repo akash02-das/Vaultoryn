@@ -2,14 +2,21 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Brand } from "@/components/brand";
 import { Card } from "@/components/ui/card";
-import { requireUser } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { getVault } from "@/modules/vaults/service";
 import { OnboardingForm } from "./onboarding-form";
 
 export const metadata: Metadata = { title: "Set up your vault" };
 
-export default async function OnboardingPage() {
-  const user = await requireUser();
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  // Verification links land here; a bad one arrives with `error` and no session.
+  const session = await getSession();
+  if (!session) redirect((await searchParams).error ? "/sign-in?notice=link" : "/sign-in");
+  const { user } = session;
   if (await getVault(user.id)) redirect("/dashboard");
 
   return (

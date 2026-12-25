@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { authClient } from "@/lib/auth-client";
+import { reachable } from "./reachable";
 import { signUpSchema } from "./schemas";
 
 export function SignUpForm() {
@@ -19,7 +20,9 @@ export function SignUpForm() {
 
   const submit = form.handleSubmit(async (values) => {
     setError(undefined);
-    const result = await authClient.signUp.email({ ...values, callbackURL: "/onboarding" });
+    const result = await reachable(
+      authClient.signUp.email({ ...values, callbackURL: "/onboarding" }),
+    );
     if (result.error) setError(result.error.message ?? "Could not create the account");
     else setSentTo(values.email);
   });

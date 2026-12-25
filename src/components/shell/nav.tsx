@@ -20,15 +20,16 @@ export function Nav() {
       <ul className="flex justify-around md:block md:space-y-1">
         {items.map(({ label, href, icon: Icon }) => {
           const style =
-            "flex flex-col items-center gap-1 rounded-control px-2 py-2 text-xs md:flex-row md:gap-3 md:px-3 md:text-sm";
+            "flex flex-col items-center gap-1 rounded-control px-2 py-2 text-xs md:flex-row md:justify-center md:gap-3 md:px-3 md:text-sm min-[75rem]:justify-start";
           const content = (
             <>
               <Icon aria-hidden className="size-5" />
-              {label}
+              {/* Icon-only on tablets; the label stays available to screen readers. */}
+              <span className="md:sr-only min-[75rem]:not-sr-only">{label}</span>
             </>
           );
           return (
-            <li key={label}>
+            <li key={label} title={label}>
               {href ? (
                 <Link
                   href={href}

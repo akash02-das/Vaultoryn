@@ -10,7 +10,7 @@ export function Button({ variant = "primary", className = "", type = "button", .
   return (
     <button
       type={type}
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-control px-4 text-sm font-medium transition disabled:opacity-60 ${variants[variant]} ${className}`}
+      className={`inline-flex h-10 shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-control px-4 text-sm font-medium transition disabled:opacity-60 ${variants[variant]} ${className}`}
       {...props}
     />
   );

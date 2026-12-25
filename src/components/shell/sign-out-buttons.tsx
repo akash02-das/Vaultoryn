@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { reachable } from "@/components/auth/reachable";
 import { authClient } from "@/lib/auth-client";
 
 export function SignOutButton({ everywhere = false }: { everywhere?: boolean }) {
@@ -12,10 +13,10 @@ export function SignOutButton({ everywhere = false }: { everywhere?: boolean }) 
   async function signOut() {
     setFailed(false);
     if (everywhere) {
-      const revoked = await authClient.revokeSessions();
+      const revoked = await reachable(authClient.revokeSessions());
       if (revoked.error) return setFailed(true);
     }
-    const result = await authClient.signOut();
+    const result = await reachable(authClient.signOut());
     // After revoking every session there may be nothing left to sign out of.
     if (result.error && !everywhere) return setFailed(true);
     router.push("/sign-in");
