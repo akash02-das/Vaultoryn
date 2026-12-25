@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, toDecimalString } from "@/lib/money/format";
+import { formatMoney, fromDecimalString, negateAmount, toDecimalString } from "@/lib/money/format";
 import { parseAmount } from "@/lib/money/parse";
 
 const nbsp = "\u00a0";
@@ -59,5 +59,17 @@ describe("parseAmount", () => {
 
   it("rejects values too large for the database", () => {
     expect(parseAmount("999999999999999999", "BDT").ok).toBe(false);
+  });
+});
+
+describe("decimal string helpers", () => {
+  it("round-trips without floating point", () => {
+    expect(fromDecimalString("-90000000000000000.01")).toBe(-9_000_000_000_000_000_001n);
+    expect(fromDecimalString("1500")).toBe(1500n);
+  });
+
+  it("flips a typed sign", () => {
+    expect(negateAmount(" 5,000 ")).toBe("-5,000");
+    expect(negateAmount("-100")).toBe("100");
   });
 });

@@ -1,31 +1,74 @@
 import { CircleCheck, CircleDashed } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { formatMoney } from "@/lib/money/format";
-import { isCurrencyCode } from "@/lib/money/currencies";
+import { Money } from "@/components/ui/money";
 import { requireVault } from "@/lib/session";
+import { listAccounts, summarizeAccounts } from "@/modules/accounts/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const steps = [
-  { label: "Create your vault", done: true },
-  { label: "Add your accounts and opening balances", done: false },
-  { label: "Record your first transaction", done: false },
-  { label: "Set a monthly budget", done: false },
-];
-
 export default async function DashboardPage() {
-  const { vault } = await requireVault();
-  const currency = isCurrencyCode(vault.baseCurrency) ? vault.baseCurrency : "BDT";
+  const { user, vault } = await requireVault();
+  const [summary, accounts] = await Promise.all([
+    summarizeAccounts(user.id),
+    listAccounts(user.id, { includeArchived: true }),
+  ]);
+  const { numberFormat } = vault;
+  const steps = [
+    { label: "Create your vault", done: true },
+    {
+      label: "Add your accounts and opening balances",
+      done: accounts.length > 0,
+      href: "/accounts",
+    },
+    { label: "Record your first transaction", done: false },
+    { label: "Set a monthly budget", done: false },
+  ];
 
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold">Dashboard</h1>
       <Card>
         <p className="text-sm text-muted">Net worth</p>
-        <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
-          {formatMoney(0n, currency, { numberFormat: vault.numberFormat })}
+        <p className="mt-1 font-display text-3xl font-semibold">
+          <Money
+            value={summary.netWorth}
+            currency={summary.baseCurrency}
+            numberFormat={numberFormat}
+          />
         </p>
+        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          {(["assets", "liabilities"] as const).map((key) => (
+            <div key={key}>
+              <dt className="text-muted">{key === "assets" ? "Assets" : "Debts"}</dt>
+              <dd>
+                <Money
+                  value={summary[key]}
+                  currency={summary.baseCurrency}
+                  numberFormat={numberFormat}
+                />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {summary.otherCurrencies.length > 0 && (
+          <div className="mt-4 border-t border-border pt-3 text-sm">
+            <p className="text-muted">Not included yet, until exchange rates arrive:</p>
+            <ul>
+              {summary.otherCurrencies.map((other) => (
+                <li key={other.currency}>
+                  {other.currency}:{" "}
+                  <Money
+                    value={other.balance}
+                    currency={other.currency}
+                    numberFormat={numberFormat}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </Card>
       <Card>
         <h2 className="mb-3 font-display text-lg font-semibold">Getting started</h2>
@@ -33,17 +76,21 @@ export default async function DashboardPage() {
           {steps.map((step) => (
             <li key={step.label} className="flex items-center gap-3 text-sm">
               {step.done ? (
-                <CircleCheck aria-label="Done" className="size-5 text-income" />
+                <CircleCheck aria-label="Done" className="size-5 shrink-0 text-income" />
               ) : (
-                <CircleDashed aria-label="Not done yet" className="size-5 text-muted" />
+                <CircleDashed aria-label="Not done yet" className="size-5 shrink-0 text-muted" />
               )}
-              {step.label}
+              {step.href && !step.done ? (
+                <Link href={step.href} className="text-primary underline">
+                  {step.label}
+                </Link>
+              ) : (
+                step.label
+              )}
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm text-muted">
-          Accounts and transactions arrive in the next phase.
-        </p>
+        <p className="mt-4 text-sm text-muted">Transactions and budgets arrive in later phases.</p>
       </Card>
     </div>
   );

@@ -3,6 +3,8 @@ import {
   bigint,
   boolean,
   check,
+  date,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -10,9 +12,11 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { ACCOUNT_TYPES } from "../../modules/accounts/types";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time("created_at").notNull().defaultNow();
@@ -161,5 +165,96 @@ export const userPreferences = pgTable(
       "user_preferences_format_check",
       sql`${t.numberFormat} in ('south_asian', 'international')`,
     ),
+  ],
+);
+
+// ---- Ledger ----
+
+const id = () =>
+  uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`);
+const vaultId = () =>
+  uuid("vault_id")
+    .notNull()
+    .references(() => vaults.id, { onDelete: "cascade" });
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    name: text("name").notNull(),
+    type: text("type", { enum: ACCOUNT_TYPES }).notNull(),
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    includeInNetWorth: boolean("include_in_net_worth").notNull().default(true),
+    archivedAt: time("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // Target of the composite foreign key that keeps entries in the right vault and currency.
+    unique("accounts_id_vault_currency_key").on(t.id, t.vaultId, t.currency),
+    uniqueIndex("accounts_active_name_idx")
+      .on(t.vaultId, sql`lower(${t.name})`)
+      .where(sql`${t.archivedAt} is null`),
+    check(
+      "accounts_type_check",
+      sql`${t.type} in ('cash', 'bank', 'mobile_wallet', 'credit_card', 'savings', 'loan', 'investment')`,
+    ),
+  ],
+);
+
+export const transactions = pgTable(
+  "transactions",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    type: text("type", {
+      enum: ["income", "expense", "transfer", "opening", "adjustment"],
+    }).notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("transactions_id_vault_key").on(t.id, t.vaultId),
+    index("transactions_vault_date_idx").on(t.vaultId, t.date, t.id),
+    check(
+      "transactions_type_check",
+      sql`${t.type} in ('income', 'expense', 'transfer', 'opening', 'adjustment')`,
+    ),
+  ],
+);
+
+/** What happened to an account. A balance is the sum of its entries. */
+export const entries = pgTable(
+  "entries",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    transactionId: uuid("transaction_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    currency: text("currency").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "entries_transaction_fk",
+      columns: [t.transactionId, t.vaultId],
+      foreignColumns: [transactions.id, transactions.vaultId],
+    }).onDelete("cascade"),
+    // No cascade: an account with history cannot be deleted.
+    foreignKey({
+      name: "entries_account_fk",
+      columns: [t.accountId, t.vaultId, t.currency],
+      foreignColumns: [accounts.id, accounts.vaultId, accounts.currency],
+    }),
+    index("entries_account_idx").on(t.accountId),
+    index("entries_transaction_idx").on(t.transactionId),
   ],
 );

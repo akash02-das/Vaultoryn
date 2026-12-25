@@ -64,6 +64,8 @@ export async function signIn(page: Page, email: string) {
 /** Automated WCAG A and AA checks, plus no sideways scrolling. */
 export async function expectSound(page: Page) {
   await expect(page.locator("h1")).toBeVisible();
+  // After in-app navigation the title can arrive a moment after the heading.
+  await expect(page).toHaveTitle(/Vaultoryn/);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

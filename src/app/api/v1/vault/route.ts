@@ -1,5 +1,6 @@
-import { ApiError, databaseCode } from "@/lib/api/errors";
+import { ApiError } from "@/lib/api/errors";
 import { handle } from "@/lib/api/handler";
+import { databaseCode } from "@/lib/errors";
 import {
   createVaultContract,
   getVaultContract,

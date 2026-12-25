@@ -18,10 +18,3 @@ export const errorSchema = z.object({
     fields: z.record(z.string(), z.string()).optional(),
   }),
 });
-
-/** PostgreSQL error code, whether or not Drizzle has wrapped the driver error. */
-export function databaseCode(error: unknown): string | undefined {
-  const source = (error as { cause?: unknown })?.cause ?? error;
-  const code = (source as { code?: unknown })?.code;
-  return typeof code === "string" ? code : undefined;
-}
