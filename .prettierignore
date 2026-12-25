@@ -1,0 +1,8 @@
+.next
+.data
+pnpm-lock.yaml
+drizzle/meta
+docs
+playwright-report
+test-results
+next-env.d.ts

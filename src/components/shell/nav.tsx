@@ -1,0 +1,55 @@
+"use client";
+
+import { ArrowLeftRight, Landmark, LayoutDashboard, PiggyBank, Settings } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+// Entries without an href are not built yet.
+const items = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Transactions", icon: ArrowLeftRight },
+  { label: "Accounts", icon: Landmark },
+  { label: "Budgets", icon: PiggyBank },
+  { label: "Settings", href: "/settings", icon: Settings },
+];
+
+export function Nav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main">
+      <ul className="flex justify-around md:block md:space-y-1">
+        {items.map(({ label, href, icon: Icon }) => {
+          const style =
+            "flex flex-col items-center gap-1 rounded-control px-2 py-2 text-xs md:flex-row md:gap-3 md:px-3 md:text-sm";
+          const content = (
+            <>
+              <Icon aria-hidden className="size-5" />
+              {label}
+            </>
+          );
+          return (
+            <li key={label}>
+              {href ? (
+                <Link
+                  href={href}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={`${style} text-muted hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-primary`}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  title="Coming in the next phase"
+                  className={`${style} text-muted opacity-50`}
+                >
+                  {content}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens, from docs/PROJECT_BLUEPRINT.md section 7. */
+:root {
+  --background: #f7f8fb;
+  --surface: #ffffff;
+  --border: #e3e6ee;
+  --foreground: #111827;
+  --muted: #5b6475;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --accent: #b7862f;
+  --income: #047857;
+  --expense: #c2303a;
+  --warning: #b45309;
+}
+
+.dark {
+  --background: #0b1020;
+  --surface: #131a2e;
+  --border: #25304c;
+  --foreground: #e8ecf5;
+  --muted: #9aa4ba;
+  --primary: #818cf8;
+  --primary-foreground: #0b1020;
+  --accent: #d9ae5f;
+  --income: #34d399;
+  --expense: #f87171;
+  --warning: #fbbf24;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-inter), var(--font-bengali), system-ui, sans-serif;
+  --font-display: var(--font-sora), var(--font-bengali), system-ui, sans-serif;
+  --radius-control: 8px;
+  --radius-card: 12px;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -1,0 +1,207 @@
+# Vaultoryn: Development Plan
+
+Status: **Proposed, awaiting approval.** Once approved, this replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+
+## How every phase runs
+
+Only one phase is open at a time, and within it one feature at a time.
+
+| Step | What happens |
+|---|---|
+| 1. Scope | I state what will be built, the choices involved and why |
+| 2. Backend | Database migration and row-level security, business logic, validation, API endpoints, Swagger docs |
+| 3. Backend tests | Unit, database and API tests, including invalid input and access to another user's data |
+| 4. Backend review | I explain it; you try it in Swagger UI |
+| 5. Frontend | Screens that use those endpoints |
+| 6. Frontend tests | Playwright: full flows, errors, keyboard use, mobile, tablet and desktop, light and dark |
+| 7. Phase review | What changed, how it works, how you can test it, what is still open |
+
+### A phase is complete only when
+- Lint, type check, build and all earlier tests still pass.
+- Every endpoint appears in Swagger with its request, responses and errors.
+- Known defects are fixed. Anything that could not be tested is listed, with the reason.
+- The documentation is updated and you have approved the phase.
+
+### API approach
+- All features are exposed as REST endpoints under `/api/v1`. The web app uses the same business logic and, for changes, the same endpoints.
+- Swagger UI is served at `/api/docs`. The OpenAPI document is generated from the same validation schemas the endpoints use, and a test fails if an endpoint is undocumented.
+- Sign-up and sign-in endpoints are included. After signing in, "Try it out" uses your session.
+- Requests that change data are accepted only from the app's own origin (protection against cross-site request forgery).
+- Swagger UI is off in production unless switched on.
+
+This changes the blueprint, which used Next.js Server Actions for changes and left a REST API for later.
+
+---
+
+## Phase overview
+
+| # | Phase | Milestone |
+|---|---|---|
+| 0 | Foundation (mostly built) | |
+| 1 | Accounts | |
+| 2 | Categories | |
+| 3 | Transactions and transfers | Daily recording works |
+| 4 | Exchange rates and totals | |
+| 5 | Budgets | |
+| 6 | Dashboard and reports | |
+| 7 | Private release | **MVP** |
+| 8 | Public release readiness | **Open sign-up** |
+| 9 | Recurring transactions | |
+| 10 | Savings goals | |
+| 11 | Splits, tags, reconciliation, rules | |
+| 12 | Alerts and notifications | |
+| 13 | Insights and forecasting | |
+| 14 | Stronger security, receipts, installable app | |
+| 15 | Import, backup, sharing | |
+
+---
+
+## Phase 0: Foundation
+
+**Objective:** a secure, tested base that every later feature builds on.
+
+**Already built:** project setup, PostgreSQL, sign-up, email verification, sign-in, password reset, private vaults with row-level security, BDT and multi-currency formatting, app shell, light and dark themes. 37 unit and database tests and 2 browser tests pass.
+
+**Remaining to close it under the new rules:**
+
+| Item | Work |
+|---|---|
+| 0.1 API layer | Common request validation, error format, authentication and origin checks for `/api/v1` |
+| 0.2 Swagger UI | OpenAPI generation, `/api/docs`, authentication endpoints included |
+| 0.3 Vault and preferences API | Endpoints to read the current user, create the vault, read and change preferences; onboarding switches to them |
+| 0.4 Test gaps | Sign-in attempt limits, "sign out on all devices", breached-password rejection, email delivery to a local mail server, invalid and expired links |
+| 0.5 Frontend checks | Playwright in your browser; mobile, tablet and desktop; accessibility basics |
+
+**Expected outcome:** you can register and set up a vault through both the app and Swagger UI.
+
+**Stays open:** delivery through a real email provider (needs your provider account, Phase 7), the GitHub CI run (needs a GitHub repository) and Docker Compose (needs Docker access).
+
+## Phase 1: Accounts
+
+**Objective:** represent everywhere your money is.
+
+**Features:** cash, bank, mobile wallet, credit card, savings, loan and investment accounts; one currency per account; opening balance and date; edit, archive, restore; balances; net worth for accounts in the base currency.
+
+**Backend:** ledger tables (`accounts`, `transactions`, `entries`), since an opening balance is the first ledger record.
+
+**Frontend:** account list grouped by type, account page, add and edit forms.
+
+**Expected outcome:** your 1 January balances can be entered and are correct.
+
+## Phase 2: Categories
+
+**Objective:** describe what money is for.
+
+**Features:** income and expense categories with one level of subcategories, default set for new vaults, icon and colour, rename, reorder, archive.
+
+**Expected outcome:** every user starts with a sensible, editable category list.
+
+## Phase 3: Transactions and transfers
+
+**Objective:** record daily money movement accurately and quickly. The most important phase.
+
+| Feature | Content |
+|---|---|
+| 3.1 Income and expense | Date, amount, account, category, payee, notes; refunds; foreign-currency purchases keep the original amount; safe against double submission |
+| 3.2 Transfers | Between accounts, including different currencies (both amounts kept), optional fee, credit card payments |
+| 3.3 Transaction list | Search, filters, sorting, pagination, edit, delete with undo, bulk category change, quick add |
+
+**Expected outcome:** you can use Vaultoryn every day, and balances match hand calculations. Transfers never count as income or expense.
+
+## Phase 4: Exchange rates and totals
+
+**Objective:** one combined figure across currencies without altering original amounts.
+
+**Features:** daily rate download with a fallback source, stored rate history, manual override, converted balances and net worth, visible rate date and "incomplete" warnings, changing base currency.
+
+**Expected outcome:** correct consolidated totals in BDT or any chosen base currency.
+
+## Phase 5: Budgets
+
+**Objective:** plan and control monthly spending.
+
+**Features:** monthly limit per category (subcategories included), spent and remaining, over-budget state, copy last month, optional rollover, custom month start day (for salary cycles).
+
+**Expected outcome:** you can see at any moment whether you are on track.
+
+## Phase 6: Dashboard and reports
+
+**Objective:** understand your finances at a glance.
+
+**Features:** net worth, month income and expense, savings rate, spending by category, income against expense over six months, budget progress, recent transactions, account summary, date ranges, privacy mode.
+
+**Expected outcome:** every figure traces back to its transactions.
+
+## Phase 7: Private release (MVP)
+
+**Objective:** run it with real money, safely.
+
+**Features:** CSV export, settings page, delete account and all data, production hosting, real email, automated backups with a tested restore, error monitoring, invite-only registration.
+
+**Expected outcome:** you and invited people use it online. A full month of use follows before opening sign-up.
+
+## Phase 8: Public release readiness
+
+**Objective:** make it safe to open to strangers.
+
+**Features:** privacy policy and terms, bot protection, rate limits on all endpoints, stricter Content Security Policy, security review focused on user isolation, performance test with 50,000 transactions, accessibility review, landing page, legal check of data protection duties.
+
+**Expected outcome:** registration is opened.
+
+## Phase 9: Recurring transactions
+
+**Objective:** stop re-entering predictable items.
+
+**Features:** daily to yearly rules, month-end handling, upcoming list, confirm, skip or post automatically, scheduled job that is safe to run twice.
+
+**Expected outcome:** bills and salary appear when due.
+
+## Phase 10: Savings goals
+
+**Objective:** save towards targets.
+
+**Features:** target and date, contributions, optional linked account, required monthly amount, progress, multiple currencies.
+
+**Expected outcome:** you know how much to set aside each month.
+
+## Phase 11: Splits, tags, reconciliation, rules
+
+**Objective:** more accuracy with less effort.
+
+**Features:** split one payment across categories, tags, match balances against statements, automatic categorisation by payee.
+
+**Expected outcome:** monthly upkeep takes minutes.
+
+## Phase 12: Alerts and notifications
+
+**Objective:** be told before there is a problem.
+
+**Features:** budget at 80% and 100%, bills due, low balance, in-app and email, per-user settings, no duplicate alerts.
+
+**Expected outcome:** timely, useful, non-repeating warnings.
+
+## Phase 13: Insights and forecasting
+
+**Objective:** look ahead, not only back.
+
+**Features:** spending trends, unusual-spend notes, net worth history, safe to spend, 30 to 90 day cash-flow forecast, month in review, subscription detection.
+
+**Expected outcome:** explainable answers to "what is coming?"
+
+## Phase 14: Stronger security, receipts, installable app
+
+**Features:** two-factor authentication, passkeys, device and session list, receipt attachments, installable web app.
+
+**Expected outcome:** better protection and easier use on a phone.
+
+## Phase 15: Import, backup, sharing
+
+**Features:** CSV and Excel import with preview and undo, full backup and restore, shared household vaults with roles, lending and borrowing tracker, optional AI features (opt-in).
+
+**Expected outcome:** chosen feature by feature according to real need. This phase is split before it starts.
+
+---
+
+## Timing for January
+
+Daily recording arrives at the end of Phase 3, which may be after 1 January. Note your balances on 1 January and keep receipts; all of it can be entered later with the correct dates.
