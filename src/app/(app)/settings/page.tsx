@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { SignOutButton } from "@/components/shell/sign-out-buttons";
 import { Card } from "@/components/ui/card";
 import { requireVault } from "@/lib/session";
@@ -28,6 +30,16 @@ export default async function SettingsPage() {
           ))}
         </dl>
       </Card>
+      <Link
+        href="/settings/categories"
+        className="flex items-center justify-between rounded-card border border-border bg-surface p-6 hover:bg-background"
+      >
+        <span>
+          <span className="block font-display text-lg font-semibold">Categories</span>
+          <span className="text-sm text-muted">What your money comes from and goes to</span>
+        </span>
+        <ChevronRight aria-hidden className="size-5 text-muted" />
+      </Link>
       <Card className="space-y-3">
         <h2 className="font-display text-lg font-semibold">Security</h2>
         <SignOutButton everywhere />

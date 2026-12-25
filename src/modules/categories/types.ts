@@ -50,3 +50,6 @@ export const CATEGORY_COLORS = [
   "purple",
   "pink",
 ] as const;
+
+export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
+export type CategoryColor = (typeof CATEGORY_COLORS)[number];
