@@ -3,7 +3,7 @@ import { defineContract } from "@/lib/api/contract";
 import { CURRENCY_CODES } from "@/lib/money/currencies";
 import { createTransferSchema, updateTransferSchema } from "./validation";
 
-const transfer = z.object({
+export const transfer = z.object({
   id: z.uuid(),
   date: z.iso.date(),
   fromAccountId: z.uuid(),

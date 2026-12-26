@@ -98,3 +98,36 @@ export const updateTransferSchema = z
     notes: transferFields.notes.optional(),
   })
   .refine((value) => Object.values(value).some((v) => v !== undefined), "Nothing to change");
+
+export const ACTIVITY_TYPES = ["expense", "income", "transfer"] as const;
+
+/** Query strings arrive as text, so numbers are converted here. */
+export const activityQuerySchema = z.strictObject({
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  q: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .describe("Looks in payee, notes, category names and account names"),
+  type: z.enum(ACTIVITY_TYPES).optional(),
+  accountId: z.uuid().optional().describe("Money in or out of this account"),
+  categoryId: z.uuid().optional().describe("Includes its subcategories and transfer fees"),
+  from: date.optional().describe("Earliest date, YYYY-MM-DD"),
+  to: date.optional().describe("Latest date, YYYY-MM-DD"),
+  currency: z
+    .enum(CURRENCY_CODES)
+    .optional()
+    .describe("Currency that left or entered the account. For transfers, the sending one."),
+  minAmount: amount.optional().describe("Needs currency"),
+  maxAmount: amount.optional().describe("Needs currency"),
+  sort: z.enum(["date", "amount"]).default("date").describe("amount needs currency"),
+  order: z.enum(["asc", "desc"]).default("desc"),
+  deleted: z.enum(["true", "false"]).default("false").describe("Show deleted ones instead"),
+});
+
+export const bulkCategorySchema = z.strictObject({
+  ids: z.array(z.uuid()).min(1, "Choose at least one").max(100),
+  categoryId: z.uuid("Choose a category"),
+});

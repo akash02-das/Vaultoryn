@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { accountContracts } from "@/modules/accounts/contracts";
 import { categoryContracts } from "@/modules/categories/contracts";
 import { reportContracts } from "@/modules/reports/contracts";
+import { activityContracts } from "@/modules/transactions/activity-contracts";
 import { transactionContracts } from "@/modules/transactions/contracts";
 import { transferContracts } from "@/modules/transactions/transfer-contracts";
 import { vaultContracts } from "@/modules/vaults/contracts";
@@ -18,6 +19,7 @@ export const contracts: Contract[] = [
   ...categoryContracts,
   ...transactionContracts,
   ...transferContracts,
+  ...activityContracts,
   ...reportContracts,
 ];
 

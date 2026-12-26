@@ -112,9 +112,15 @@ async function writeLines(
   });
 }
 
-type Filter = { id?: string; accountId?: string; deleted?: boolean; limit?: number };
+type Filter = {
+  id?: string;
+  ids?: string[];
+  accountId?: string;
+  deleted?: boolean;
+  limit?: number;
+};
 
-async function read(tx: Tx, filter: Filter) {
+export async function readTransfers(tx: Tx, filter: Filter) {
   const rows = await tx
     .select()
     .from(transactions)
@@ -122,6 +128,7 @@ async function read(tx: Tx, filter: Filter) {
       and(
         eq(transactions.type, "transfer"),
         filter.id ? eq(transactions.id, filter.id) : undefined,
+        filter.ids ? inArray(transactions.id, filter.ids) : undefined,
         filter.accountId
           ? exists(
               tx
@@ -143,7 +150,7 @@ async function read(tx: Tx, filter: Filter) {
       ),
     )
     .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
-    .limit(filter.limit ?? 1);
+    .limit(filter.limit ?? filter.ids?.length ?? 1);
   if (rows.length === 0) return [];
 
   const ids = rows.map((row) => row.id);
@@ -176,7 +183,7 @@ async function read(tx: Tx, filter: Filter) {
 }
 
 async function readOne(tx: Tx, id: string) {
-  const [found] = await read(tx, { id });
+  const [found] = await readTransfers(tx, { id });
   if (!found) throw notFound();
   return found;
 }
@@ -194,7 +201,7 @@ async function lock(tx: Tx, id: string) {
 
 export function listTransfers(userId: string, filter: Omit<Filter, "id">) {
   return inVault(userId, keyReused, (tx) =>
-    read(tx, { ...filter, deleted: filter.deleted ?? false, limit: filter.limit ?? 50 }),
+    readTransfers(tx, { ...filter, deleted: filter.deleted ?? false, limit: filter.limit ?? 50 }),
   );
 }
 
