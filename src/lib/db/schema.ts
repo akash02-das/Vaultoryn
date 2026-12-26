@@ -349,6 +349,39 @@ export const splits = pgTable(
   ],
 );
 
+/** A spending limit for an expense category, its subcategories included, for one month. */
+export const budgets = pgTable(
+  "budgets",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    categoryId: uuid("category_id").notNull(),
+    /** Always "expense": part of the key below, so only those categories can be budgeted. */
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull().default("expense"),
+    /** The first of the month the budget month is named after. */
+    month: date("month", { mode: "string" }).notNull(),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    /** Adds what was left of the previous month's budget. */
+    rollover: boolean("rollover").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "budgets_category_fk",
+      columns: [t.categoryId, t.vaultId, t.kind],
+      foreignColumns: [categories.id, categories.vaultId, categories.kind],
+    }).onDelete("cascade"),
+    uniqueIndex("budgets_key").on(t.vaultId, t.categoryId, t.month),
+    check("budgets_expense_check", sql`${t.kind} = 'expense'`),
+    check("budgets_positive_check", sql`${t.amountMinor} > 0`),
+    check("budgets_month_check", sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
 /**
  * Published daily rates, shared by every vault: how many units of a currency one US dollar
  * bought. Reference data, so no vault and no row-level security; only the downloader writes it.

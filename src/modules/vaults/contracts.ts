@@ -9,6 +9,7 @@ const vault = z.object({
   name: z.string(),
   baseCurrency: z.enum(CURRENCY_CODES),
   timezone: z.string(),
+  monthStartDay: z.number().int(),
   role: z.enum(["owner", "editor", "viewer"]),
 });
 const preferences = z.object({ numberFormat: z.enum(NUMBER_FORMATS) });
@@ -48,7 +49,7 @@ export const updateVaultContract = defineContract({
   method: "patch",
   path: "/api/v1/vault",
   tag: "Vault",
-  summary: "Change vault name, base currency or timezone",
+  summary: "Change vault name, base currency, timezone or month start day",
   body: updateVaultSchema,
   response: vault,
   errors: noVault,

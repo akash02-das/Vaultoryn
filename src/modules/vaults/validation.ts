@@ -26,6 +26,12 @@ export const updateVaultSchema = z
     name: name.optional(),
     baseCurrency: baseCurrency.optional(),
     timezone: z.string().max(64).refine(isTimezone, "Unknown timezone").optional(),
+    monthStartDay: z
+      .int()
+      .min(1)
+      .max(28)
+      .optional()
+      .describe("The day your budget month starts, such as your salary day"),
   })
   .refine((value) => Object.values(value).some((v) => v !== undefined), "Nothing to change");
 

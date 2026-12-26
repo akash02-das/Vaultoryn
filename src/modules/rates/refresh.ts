@@ -14,9 +14,13 @@ function needs(userId: string) {
       .select({ base: vaults.baseCurrency, timezone: vaults.timezone })
       .from(vaults);
     const { rows } = await tx.execute<{ since: string | null }>(sql`
-      select min(t.date)::text as since
-      from entries e join transactions t on t.id = e.transaction_id
-      where e.currency <> ${vault!.base}`);
+      select min(date)::text as since from (
+        select t.date from entries e join transactions t on t.id = e.transaction_id
+        where e.currency <> ${vault!.base}
+        union all
+        -- A budget set before the base currency changed needs converting too.
+        select month from budgets where currency <> ${vault!.base}
+      ) as foreign_money`);
     return { since: rows[0]!.since, today: todayIn(vault!.timezone) };
   });
 }
