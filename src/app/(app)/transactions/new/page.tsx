@@ -3,6 +3,7 @@ import Link from "next/link";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { Card } from "@/components/ui/card";
 import { todayIn } from "@/lib/dates";
+import { PageHeader } from "@/components/ui/page-header";
 import { requireVault } from "@/lib/session";
 import { formOptions } from "../options";
 
@@ -23,10 +24,13 @@ export default async function NewTransactionPage({
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="font-display text-2xl font-semibold">Add transaction</h1>
+      <PageHeader
+        title="Add transaction"
+        back={{ href: "/transactions", label: "Back to transactions" }}
+      />
       <Card>
         {options.accounts.length === 0 ? (
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             <Link href="/accounts/new" className="text-primary underline">
               Add an account
             </Link>{" "}

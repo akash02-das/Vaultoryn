@@ -6,11 +6,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import type { z } from "zod";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { apiRequest } from "@/lib/api/client";
+import { useApiMutation } from "@/lib/api/hooks";
 import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
@@ -47,6 +48,7 @@ export function CategoryForm(props: {
   hasChildren?: boolean;
 }) {
   const router = useRouter();
+  const { mutateAsync } = useApiMutation();
   const [error, setError] = useState<string>();
   const form = useForm<Values>({
     resolver: zodResolver(schema as unknown as z.ZodType<Values, Values>),
@@ -58,15 +60,17 @@ export function CategoryForm(props: {
   const submit = form.handleSubmit(async ({ parentId, name, icon, color }) => {
     setError(undefined);
     const body = { name: name.trim(), icon, color, parentId: parentId || null };
-    const result = props.categoryId
-      ? await apiRequest("PATCH", `/api/v1/categories/${props.categoryId}`, body)
-      : await apiRequest("POST", "/api/v1/categories", { ...body, kind: props.kind });
+    const result = await mutateAsync(
+      props.categoryId
+        ? { method: "PATCH", path: `/api/v1/categories/${props.categoryId}`, body }
+        : { method: "POST", path: "/api/v1/categories", body: { ...body, kind: props.kind } },
+    );
     if (result.ok) {
+      toast.success(props.categoryId ? "Category saved" : "Category added");
       router.push(list);
       router.refresh();
       return;
     }
-    if (result.status === 401) return router.push("/sign-in");
     const fields = result.fields ?? {};
     if (fields.name) form.setError("name", { message: fields.name });
     if (fields.parentId) form.setError("parentId", { message: fields.parentId });

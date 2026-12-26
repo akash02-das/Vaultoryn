@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { CategoryForm } from "@/components/categories/category-form";
 import { Card } from "@/components/ui/card";
@@ -19,9 +20,10 @@ export default async function NewCategoryPage({
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="font-display text-2xl font-semibold">
-        Add {kind === "expense" ? "an expense" : "an income"} category
-      </h1>
+      <PageHeader
+        title={`Add ${kind === "expense" ? "an expense" : "an income"} category`}
+        back={{ href: `/settings/categories?kind=${kind}`, label: "Back to categories" }}
+      />
       <Card>
         <CategoryForm
           kind={kind}

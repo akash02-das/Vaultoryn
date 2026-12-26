@@ -96,6 +96,7 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "DELETE", transaction, undefined, transactionId)).toBe(204);
   expect(await tryIt(page, "POST", `${transaction}/restore`, undefined, transactionId)).toBe(200);
   expect(await tryIt(page, "DELETE", transaction, undefined, transactionId)).toBe(204);
+  expect(await tryIt(page, "GET", "/api/v1/reports/overview")).toBe(200);
   expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
   expect(errors).toEqual([]);

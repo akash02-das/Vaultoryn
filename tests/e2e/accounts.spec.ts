@@ -72,10 +72,13 @@ test("the form explains what is wrong", async ({ browser }) => {
   await expect(main(page)).toContainText("Choose a type");
 
   await fill(page, { name: "Cash", type: "cash", amount: "1,5" });
-  await page.getByLabel("As of date").fill("2099-01-01");
+  // A future day cannot be chosen at all.
+  await page.getByRole("button", { name: /^As of date/ }).click();
+  const calendar = page.getByRole("dialog", { name: "Choose: As of date" });
+  await expect(calendar.locator("[data-disabled] button").first()).toBeDisabled();
+  await page.keyboard.press("Escape");
   await submit.click();
   await expect(main(page)).toContainText("Check the comma placement");
-  await expect(main(page)).toContainText("cannot be in the future");
 
   await add(page, { name: "Cash", type: "cash" });
   await page.goto("/accounts/new");
@@ -104,11 +107,12 @@ test("edit, archive, restore and delete", async ({ browser }) => {
 
   // Cancelling the question changes nothing.
   await page.getByRole("button", { name: "Archive" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect(main(page)).not.toContainText("This account is archived");
 
   await page.getByRole("button", { name: "Archive" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Archive" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
   await expect(main(page)).toContainText("This account is archived");
   await page.getByRole("link", { name: "Back to accounts" }).click();
   await expect(main(page)).toContainText("All your accounts are archived");
@@ -119,9 +123,9 @@ test("edit, archive, restore and delete", async ({ browser }) => {
 
   await page.getByRole("button", { name: "Delete" }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("alertdialog")).toBeHidden();
   await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/accounts$/);
   await expect(main(page)).toContainText("No accounts yet");
 });

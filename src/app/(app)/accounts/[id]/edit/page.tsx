@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { AccountForm } from "@/components/accounts/account-form";
 import { Card } from "@/components/ui/card";
@@ -17,7 +18,10 @@ export default async function EditAccountPage({ params }: { params: Promise<{ id
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="font-display text-2xl font-semibold">Edit account</h1>
+      <PageHeader
+        title="Edit account"
+        back={{ href: `/accounts/${account.id}`, label: "Back to account" }}
+      />
       <Card>
         <AccountForm
           accountId={account.id}

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -29,7 +30,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="font-display text-2xl font-semibold">Edit category</h1>
+      <PageHeader title="Edit category" back={{ href: list, label: "Back to categories" }} />
       {category.archived && <p className="text-sm text-warning">This category is archived.</p>}
       <Card>
         <CategoryForm

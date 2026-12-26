@@ -2,10 +2,9 @@
 
 import { ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Notice } from "@/components/ui/notice";
-import { apiRequest } from "@/lib/api/client";
+import { useApiMutation } from "@/lib/api/hooks";
 import type { CategoryColor, CategoryIcon, CategoryKind } from "@/modules/categories/types";
 import { CategoryGlyph } from "./appearance";
 
@@ -19,14 +18,11 @@ export type ListItem = {
 };
 
 const control =
-  "flex size-9 shrink-0 items-center justify-center rounded-control text-muted hover:bg-background hover:text-foreground aria-disabled:opacity-30";
+  "flex size-9 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-background hover:text-foreground aria-disabled:opacity-30";
 
 export function CategoryList({ kind, items }: { kind: CategoryKind; items: ListItem[] }) {
-  const router = useRouter();
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
-  const waiting = busy || refreshing;
+  const { mutateAsync, isPending } = useApiMutation();
 
   const active = (parentId: string | null) =>
     items.filter((item) => item.parentId === parentId && !item.archived);
@@ -35,31 +31,25 @@ export function CategoryList({ kind, items }: { kind: CategoryKind; items: ListI
     const ids = active(item.parentId).map((sibling) => sibling.id);
     const from = ids.indexOf(item.id);
     const to = from + step;
-    if (waiting || to < 0 || to >= ids.length) return;
+    if (isPending || to < 0 || to >= ids.length) return;
     [ids[from], ids[to]] = [ids[to]!, ids[from]!];
 
-    setBusy(true);
     setError(undefined);
-    const result = await apiRequest("PUT", "/api/v1/categories/order", {
-      kind,
-      parentId: item.parentId,
-      ids,
+    // The mutation stays pending until the list has been fetched again.
+    const result = await mutateAsync({
+      method: "PUT",
+      path: "/api/v1/categories/order",
+      body: { kind, parentId: item.parentId, ids },
     });
-    setBusy(false);
-    if (!result.ok) {
-      if (result.status === 401) router.push("/sign-in");
-      else setError(result.message);
-    }
-    // Also after a failure: the list may have changed elsewhere.
-    startRefresh(() => router.refresh());
+    if (!result.ok) setError(result.message);
   }
 
   return (
     <div className="space-y-3">
       {error && <Notice tone="error">{error}</Notice>}
       <ul
-        aria-busy={waiting}
-        className="divide-y divide-border rounded-card border border-border bg-surface"
+        aria-busy={isPending}
+        className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card shadow-(--shadow-card)"
       >
         {items.map((item) => {
           const siblings = active(item.parentId);
@@ -79,12 +69,14 @@ export function CategoryList({ kind, items }: { kind: CategoryKind; items: ListI
           return (
             <li
               key={item.id}
-              className={`flex items-center gap-1 py-2 pr-2 ${item.parentId ? "pl-9" : "pl-3"}`}
+              className={`flex items-center gap-1 py-2 pr-2 transition-colors hover:bg-accent/40 ${item.parentId ? "pl-9" : "pl-3"}`}
             >
               <CategoryGlyph icon={item.icon} color={item.color} />
               <span className="min-w-0 flex-1 px-2 text-sm break-words">
                 {item.name}
-                {item.archived && <span className="ml-2 text-xs text-muted">Archived</span>}
+                {item.archived && (
+                  <span className="ml-2 text-xs text-muted-foreground">Archived</span>
+                )}
               </span>
               {!item.archived && (
                 <>

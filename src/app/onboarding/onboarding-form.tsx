@@ -58,7 +58,7 @@ export function OnboardingForm() {
         <option value="south_asian">South Asian (lakh, crore)</option>
         <option value="international">International (thousand, million)</option>
       </Select>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         Preview:{" "}
         <span className="tabular-nums text-foreground">
           {formatMoney(sample, currency, { numberFormat })}

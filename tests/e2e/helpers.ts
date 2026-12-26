@@ -66,6 +66,17 @@ export async function expectSound(page: Page) {
   await expect(page.locator("h1")).toBeVisible();
   // After in-app navigation the title can arrive a moment after the heading.
   await expect(page).toHaveTitle(/Vaultoryn/);
+  // Judge colours once dialogs and messages have finished fading in.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(100);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -74,4 +85,15 @@ export async function expectSound(page: Page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, "horizontal overflow").toBeLessThanOrEqual(0);
+}
+
+/** Picks a day in the calendar, the way a person would. */
+export async function pickDate(page: Page, label: string, iso: string) {
+  await page.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+  const calendar = page.getByRole("dialog", { name: `Choose: ${label}` });
+  const [year, month] = iso.split("-").map(Number);
+  await calendar.getByRole("combobox", { name: /year/i }).selectOption(String(year));
+  await calendar.getByRole("combobox", { name: /month/i }).selectOption(String(month! - 1));
+  await calendar.locator(`[data-day="${iso}"] button, button[data-day="${iso}"]`).first().click();
+  await expect(calendar).toBeHidden();
 }

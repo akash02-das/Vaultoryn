@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Notice } from "@/components/ui/notice";
-import { apiRequest } from "@/lib/api/client";
+import { useApiMutation } from "@/lib/api/hooks";
 
 export function ArchiveActions(props: {
   /** API path of the item. */
@@ -21,26 +22,22 @@ export function ArchiveActions(props: {
   const { path, noun, archived } = props;
   const router = useRouter();
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const { mutateAsync, isPending } = useApiMutation();
   const [refreshing, startRefresh] = useTransition();
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
 
-  async function run(method: "POST" | "DELETE", path: `/api/v1/${string}`) {
-    setBusy(true);
+  async function run(method: "POST" | "DELETE", path: `/api/v1/${string}`, done: string) {
     setError(undefined);
-    const result = await apiRequest(method, path);
-    setBusy(false);
-    if (!result.ok) {
-      if (result.status === 401) router.push("/sign-in");
-      else setError(result.message);
-      return;
-    }
+    const result = await mutateAsync({ method, path });
+    if (!result.ok) return setError(result.message);
+    toast.success(`${Noun} ${done}`);
     startRefresh(() => {
       if (method === "DELETE") router.push(props.listHref);
       router.refresh();
     });
   }
 
-  const disabled = busy || refreshing;
+  const disabled = isPending || refreshing;
   return (
     <div className="space-y-3">
       {error && <Notice tone="error">{error}</Notice>}
@@ -49,7 +46,7 @@ export function ArchiveActions(props: {
           <Button
             variant="secondary"
             disabled={disabled}
-            onClick={() => run("POST", `${path}/restore`)}
+            onClick={() => run("POST", `${path}/restore`, "restored")}
           >
             Restore
           </Button>
@@ -59,15 +56,16 @@ export function ArchiveActions(props: {
             title={`Archive this ${noun}?`}
             message={props.archiveMessage}
             disabled={disabled}
-            onConfirm={() => run("POST", `${path}/archive`)}
+            onConfirm={() => run("POST", `${path}/archive`, "archived")}
           />
         )}
         <ConfirmButton
+          destructive
           label="Delete"
           title={`Delete this ${noun}?`}
           message={props.deleteMessage}
           disabled={disabled}
-          onConfirm={() => run("DELETE", path)}
+          onConfirm={() => run("DELETE", path, "deleted")}
         />
       </div>
     </div>

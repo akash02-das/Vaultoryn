@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import {
@@ -7,10 +6,11 @@ import {
   DeleteTransaction,
 } from "@/components/transactions/transaction-actions";
 import { TransactionForm } from "@/components/transactions/transaction-form";
-import { formatDate } from "@/components/transactions/transaction-list";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
+import { PageHeader } from "@/components/ui/page-header";
 import { todayIn } from "@/lib/dates";
+import { formatDate } from "@/lib/format-date";
 import { DomainError } from "@/lib/errors";
 import { requireVault } from "@/lib/session";
 import { getTransaction } from "@/modules/transactions/service";
@@ -29,12 +29,10 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <Link href="/transactions" className="text-sm text-primary underline">
-        Back to transactions
-      </Link>
-      <h1 className="font-display text-2xl font-semibold">
-        {transaction.deleted ? "Deleted" : "Edit"} {transaction.type}
-      </h1>
+      <PageHeader
+        title={`${transaction.deleted ? "Deleted" : "Edit"} ${transaction.type}`}
+        back={{ href: "/transactions", label: "Back to transactions" }}
+      />
       {transaction.deleted ? (
         <Card className="space-y-4">
           <p className="text-sm break-words">
@@ -46,7 +44,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
             on {formatDate(transaction.date)}
             {transaction.payee && `, ${transaction.payee}`}. It does not count towards any balance.
           </p>
-          <RestoreTransaction id={transaction.id} label="Restore" />
+          <RestoreTransaction id={transaction.id} />
         </Card>
       ) : (
         <>

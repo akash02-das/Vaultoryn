@@ -1,63 +1,75 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { apiRequest } from "@/lib/api/client";
+import { useApiMutation } from "@/lib/api/hooks";
 
-function useAction() {
-  const router = useRouter();
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
-
-  async function run(method: "POST" | "DELETE", path: `/api/v1/${string}`, next: string) {
-    setBusy(true);
-    setError(undefined);
-    const result = await apiRequest(method, path);
-    setBusy(false);
-    if (!result.ok) {
-      if (result.status === 401) return router.push("/sign-in");
-      // A restore can be refused, for example if the account's opening date has moved.
-      return setError(Object.values(result.fields ?? {})[0] ?? result.message);
-    }
-    startRefresh(() => {
-      router.push(next);
-      router.refresh();
-    });
-  }
-  return { run, error, disabled: busy || refreshing };
-}
-
-/** No "are you sure?": the list offers Undo straight afterwards. */
+/** No "are you sure?": Undo is offered straight afterwards. */
 export function DeleteTransaction({ id }: { id: string }) {
-  const { run, error, disabled } = useAction();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string>();
+  const [deleted, setDeleted] = useState(false);
+  const { mutateAsync, isPending } = useApiMutation();
+
+  // Runs from the toast, after this button has left the screen.
+  async function undo() {
+    const result = await apiRequest("POST", `/api/v1/transactions/${id}/restore`);
+    if (!result.ok) return toast.error(Object.values(result.fields ?? {})[0] ?? result.message);
+    await queryClient.invalidateQueries();
+    toast.success("Transaction restored");
+  }
+
+  async function remove() {
+    setError(undefined);
+    const result = await mutateAsync({ method: "DELETE", path: `/api/v1/transactions/${id}` });
+    if (!result.ok) return setError(result.message);
+    setDeleted(true);
+    toast("Transaction deleted", { duration: 10_000, action: { label: "Undo", onClick: undo } });
+    router.push("/transactions");
+    router.refresh();
+  }
+
   return (
     <div className="space-y-3">
       {error && <Notice tone="error">{error}</Notice>}
-      <Button
-        variant="secondary"
-        disabled={disabled}
-        onClick={() => run("DELETE", `/api/v1/transactions/${id}`, `/transactions?removed=${id}`)}
-      >
+      <Button variant="destructive" disabled={isPending || deleted} onClick={remove}>
+        <Trash2 aria-hidden />
         Delete
       </Button>
     </div>
   );
 }
 
-export function RestoreTransaction({ id, label }: { id: string; label: string }) {
-  const { run, error, disabled } = useAction();
+export function RestoreTransaction({ id }: { id: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string>();
+  const { mutateAsync, isPending } = useApiMutation();
+
+  async function restore() {
+    setError(undefined);
+    const result = await mutateAsync({
+      method: "POST",
+      path: `/api/v1/transactions/${id}/restore`,
+    });
+    // A restore can be refused, for example if the account's opening date has moved.
+    if (!result.ok) return setError(Object.values(result.fields ?? {})[0] ?? result.message);
+    toast.success("Transaction restored");
+    router.push("/transactions");
+    router.refresh();
+  }
+
   return (
     <div className="space-y-3">
       {error && <Notice tone="error">{error}</Notice>}
-      <Button
-        variant="secondary"
-        disabled={disabled}
-        onClick={() => run("POST", `/api/v1/transactions/${id}/restore`, "/transactions")}
-      >
-        {label}
+      <Button variant="secondary" disabled={isPending} onClick={restore}>
+        Restore
       </Button>
     </div>
   );

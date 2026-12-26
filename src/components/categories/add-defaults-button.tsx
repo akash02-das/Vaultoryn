@@ -1,34 +1,31 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { apiRequest } from "@/lib/api/client";
+import { useApiMutation } from "@/lib/api/hooks";
 
 export function AddDefaultsButton() {
-  const router = useRouter();
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
+  const { mutateAsync, isPending } = useApiMutation();
 
   async function add() {
-    setBusy(true);
     setError(undefined);
-    const result = await apiRequest("POST", "/api/v1/categories/defaults");
-    setBusy(false);
-    if (result.ok) startRefresh(() => router.refresh());
-    else if (result.status === 401) router.push("/sign-in");
+    const result = await mutateAsync({ method: "POST", path: "/api/v1/categories/defaults" });
+    if (result.ok) toast.success("Default categories added");
     else setError(result.message);
   }
 
   return (
     <div className="space-y-2">
       {error && <Notice tone="error">{error}</Notice>}
-      <Button variant="secondary" disabled={busy || refreshing} onClick={add}>
+      <Button variant="secondary" disabled={isPending} onClick={add}>
         Add default categories
       </Button>
-      <p className="text-xs text-muted">Adds any you are missing. Your own are not changed.</p>
+      <p className="text-xs text-muted-foreground">
+        Adds any you are missing. Your own are not changed.
+      </p>
     </div>
   );
 }

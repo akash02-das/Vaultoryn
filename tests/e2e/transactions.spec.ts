@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register } from "./helpers";
+import { createVault, expectSound, newClient, pickDate, register } from "./helpers";
 
 async function freshUser(
   browser: Parameters<typeof newClient>[0],
@@ -56,13 +56,13 @@ test("record, correct, delete and undo", async ({ browser }) => {
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(main(page)).toContainText("-৳ 300.00");
 
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Transaction deleted" });
   await page.getByRole("link", { name: /Corner shop/ }).click();
   await page.getByRole("button", { name: "Delete" }).click();
-  await expect(main(page).getByRole("status")).toContainText("Transaction deleted");
+  await expect(toast).toBeVisible();
   await expect(main(page)).not.toContainText("Corner shop");
-  await page.getByRole("button", { name: "Undo" }).click();
+  await toast.getByRole("button", { name: "Undo" }).click();
   await expect(main(page)).toContainText("Corner shop");
-  await expect(main(page).getByRole("status")).toHaveCount(0);
 
   await page.getByRole("link", { name: /Corner shop/ }).click();
   await page.getByRole("button", { name: "Delete" }).click();
@@ -73,7 +73,8 @@ test("record, correct, delete and undo", async ({ browser }) => {
 
   await page.getByRole("link", { name: "Dashboard" }).click();
   await expect(main(page)).toContainText("৳ 1,200.00");
-  await expect(main(page).getByLabel("Done", { exact: true })).toHaveCount(4);
+  await expect(main(page)).not.toContainText("Getting started");
+  await expect(main(page).getByRole("region", { name: "Net worth", exact: true })).toBeVisible();
 });
 
 test("refunds, other currencies and changing account", async ({ browser }) => {
@@ -109,10 +110,10 @@ test("a lost reply does not record twice, and errors are explained", async ({ br
   await page.getByLabel("Amount (BDT)").fill("75");
   await page.getByLabel("Category").selectOption({ label: "Food" });
 
-  await page.getByLabel("Date").fill("2025-12-01");
+  await pickDate(page, "Date", "2025-12-01");
   await save(page).click();
   await expect(main(page)).toContainText("balance starts on 2026-01-01");
-  await page.getByLabel("Date").fill("2026-02-01");
+  await pickDate(page, "Date", "2026-02-01");
 
   // The server saves it, but the reply never arrives.
   await page.route("**/api/v1/transactions", async (route) => {

@@ -4,6 +4,7 @@ import { DISABLED_AUTH_PATHS } from "@/lib/auth-paths";
 import { env } from "@/lib/env";
 import { accountContracts } from "@/modules/accounts/contracts";
 import { categoryContracts } from "@/modules/categories/contracts";
+import { reportContracts } from "@/modules/reports/contracts";
 import { transactionContracts } from "@/modules/transactions/contracts";
 import { vaultContracts } from "@/modules/vaults/contracts";
 import { errorSchema } from "./errors";
@@ -15,6 +16,7 @@ export const contracts: Contract[] = [
   ...accountContracts,
   ...categoryContracts,
   ...transactionContracts,
+  ...reportContracts,
 ];
 
 // Technical redirects with nothing to try by hand.

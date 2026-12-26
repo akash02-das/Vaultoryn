@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; transfers (3.2) are next. Edit, delete and restore were built with it, ahead of 3.3. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; a design refresh of everything up to 3.1 is built and awaiting review; transfers (3.2) are next. Edit, delete and restore were built with it, ahead of 3.3. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 
@@ -30,6 +30,15 @@ Only one phase is open at a time, and within it one feature at a time.
 - Swagger UI is off in production unless switched on.
 
 This changes the blueprint, which used Next.js Server Actions for changes and left a REST API for later.
+
+---
+
+## Interface conventions
+
+- Components come from shadcn/ui (in `src/components/ui`); colours and radii are tokens in `src/app/globals.css`, never literal values in screens.
+- Screens that list or total things fetch from `/api/v1` with TanStack Query. Changes go through `useApiMutation`, which refetches everything on screen.
+- Charts use Recharts, always with a tooltip and a table of the same figures.
+- Category choice, account choice and other lists use the browser's own select.
 
 ---
 
@@ -131,6 +140,8 @@ A new vault starts with a default set of income and expense categories, which th
 ## Phase 6: Dashboard and reports
 
 **Objective:** understand your finances at a glance.
+
+**Built early, with the design refresh:** net worth and its trend, month income and spending, spending by category, six months of income against spending, recent transactions and account summary. Still to do: savings rate, budget progress, date ranges, privacy mode.
 
 **Features:** net worth, month income and expense, savings rate, spending by category, income against expense over six months, budget progress, recent transactions, account summary, date ranges, privacy mode.
 

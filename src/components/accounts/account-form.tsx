@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Button, buttonClass } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { apiRequest } from "@/lib/api/client";
+import { useApiMutation } from "@/lib/api/hooks";
 import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/money/currencies";
 import { negateAmount } from "@/lib/money/format";
 import { parseAmount } from "@/lib/money/parse";
@@ -58,13 +60,14 @@ export function AccountForm(props: {
   accountId?: string;
 }) {
   const router = useRouter();
+  const { mutateAsync } = useApiMutation<{ id: string }>();
   const [error, setError] = useState<string>();
   const form = useForm<AccountValues>({
     resolver: zodResolver(schema(props.today)) as never,
     defaultValues: props.defaults,
   });
   const { errors, isSubmitting } = form.formState;
-  const type = useWatch({ control: form.control, name: "type" });
+  const [type, openingDate] = useWatch({ control: form.control, name: ["type", "openingDate"] });
   const editing = props.accountId !== undefined;
 
   const submit = form.handleSubmit(async ({ amount, currency, ...values }) => {
@@ -75,15 +78,17 @@ export function AccountForm(props: {
       name: values.name.trim(),
       openingBalance: isDebtType(values.type) ? negateAmount(typed) : typed,
     };
-    const result = editing
-      ? await apiRequest<{ id: string }>("PATCH", `/api/v1/accounts/${props.accountId}`, body)
-      : await apiRequest<{ id: string }>("POST", "/api/v1/accounts", { ...body, currency });
+    const result = await mutateAsync(
+      editing
+        ? { method: "PATCH", path: `/api/v1/accounts/${props.accountId}`, body }
+        : { method: "POST", path: "/api/v1/accounts", body: { ...body, currency } },
+    );
     if (result.ok) {
+      toast.success(editing ? "Account saved" : "Account added");
       router.push(`/accounts/${result.data.id}`);
       router.refresh();
       return;
     }
-    if (result.status === 401) return router.push("/sign-in");
     const { name, openingBalance, openingDate } = result.fields ?? {};
     if (name) form.setError("name", { message: name });
     if (openingBalance) form.setError("amount", { message: openingBalance });
@@ -129,12 +134,12 @@ export function AccountForm(props: {
         error={errors.amount?.message}
         {...form.register("amount")}
       />
-      <Input
+      <DatePicker
         label="As of date"
-        type="date"
         max={props.today}
+        value={openingDate}
         error={errors.openingDate?.message}
-        {...form.register("openingDate")}
+        onChange={(value) => form.setValue("openingDate", value, { shouldValidate: true })}
       />
       <label className="flex items-center gap-3 text-sm">
         <input

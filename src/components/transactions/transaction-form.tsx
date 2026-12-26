@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Button, buttonClass } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { apiRequest } from "@/lib/api/client";
+import { useApiMutation } from "@/lib/api/hooks";
 import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/money/currencies";
 import { parseAmount } from "@/lib/money/parse";
 
@@ -85,6 +87,7 @@ export function TransactionForm(props: {
   transactionId?: string;
 }) {
   const router = useRouter();
+  const { mutateAsync } = useApiMutation();
   const [error, setError] = useState<string>();
   // Stays disabled while the next page loads.
   const [saved, setSaved] = useState(false);
@@ -98,9 +101,9 @@ export function TransactionForm(props: {
     defaultValues: props.defaults,
   });
   const { errors, isSubmitting } = form.formState;
-  const [type, accountId, originalCurrency] = useWatch({
+  const [type, accountId, originalCurrency, date] = useWatch({
     control: form.control,
-    name: ["type", "accountId", "originalCurrency"],
+    name: ["type", "accountId", "originalCurrency", "date"],
   });
   const currency = currencyOf(accountId);
   const categories = props.categories.filter((c) => c.kind === type);
@@ -128,16 +131,22 @@ export function TransactionForm(props: {
       originalCurrency: originalCurrency || null,
       originalAmount: originalCurrency ? originalAmount.trim() : null,
     };
-    const result = editing
-      ? await apiRequest("PATCH", `/api/v1/transactions/${props.transactionId}`, body)
-      : await apiRequest("POST", "/api/v1/transactions", { ...body, type, idempotencyKey });
+    const result = await mutateAsync(
+      editing
+        ? { method: "PATCH", path: `/api/v1/transactions/${props.transactionId}`, body }
+        : {
+            method: "POST",
+            path: "/api/v1/transactions",
+            body: { ...body, type, idempotencyKey },
+          },
+    );
     if (result.ok) {
       setSaved(true);
+      toast.success(editing ? "Changes saved" : "Transaction saved");
       router.push("/transactions");
       router.refresh();
       return;
     }
-    if (result.status === 401) return router.push("/sign-in");
     // The only conflict a new transaction can have: its key already recorded something else.
     if (result.status === 409) {
       return setError(
@@ -214,12 +223,12 @@ export function TransactionForm(props: {
           </option>
         ))}
       </Select>
-      <Input
+      <DatePicker
         label="Date"
-        type="date"
         max={props.today}
+        value={date}
         error={errors.date?.message}
-        {...form.register("date")}
+        onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
       />
       <Input
         label={type === "income" ? "From (optional)" : "Paid to (optional)"}

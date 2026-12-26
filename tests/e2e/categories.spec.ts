@@ -46,7 +46,7 @@ test("a new vault has default categories, which can be deleted and added back", 
 
   await page.getByRole("link", { name: "Edit Salary" }).click();
   await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(rows(page)).toHaveCount(5);
 
   await page.route("**/api/v1/categories/defaults", (route) => route.abort());
@@ -134,7 +134,7 @@ test("edit, move, archive, restore and delete", async ({ browser }) => {
   await page.getByRole("link", { name: "Edit Home" }).click();
   await expect(page.getByLabel("Inside")).toBeDisabled();
   await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(main(page).getByRole("alert")).toContainText("subcategories first");
   // Saving it unchanged keeps it at the top level.
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -142,7 +142,7 @@ test("edit, move, archive, restore and delete", async ({ browser }) => {
 
   await page.getByRole("link", { name: "Edit Home" }).click();
   await page.getByRole("button", { name: "Archive" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Archive" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
   await expect(main(page)).toContainText("This category is archived");
   await page.getByRole("link", { name: "Cancel" }).click();
   await expect(rows(page)).toHaveText(["Bills"]);
@@ -155,7 +155,7 @@ test("edit, move, archive, restore and delete", async ({ browser }) => {
 
   await page.getByRole("link", { name: "Edit House rent" }).click();
   await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(rows(page)).toHaveText(["Home", "Bills"]);
 });
 
