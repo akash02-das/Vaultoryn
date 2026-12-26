@@ -24,6 +24,7 @@ async function tryIt(page: Page, method: string, url: string, body?: object, id?
 }
 
 test("register, sign in and create a vault entirely from Swagger UI", async ({ page }) => {
+  test.setTimeout(120_000);
   const errors: string[] = [];
   const external: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -97,6 +98,24 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "POST", `${transaction}/restore`, undefined, transactionId)).toBe(200);
   expect(await tryIt(page, "DELETE", transaction, undefined, transactionId)).toBe(204);
   expect(await tryIt(page, "GET", "/api/v1/reports/overview")).toBe(200);
+
+  const second = await page.request.post("/api/v1/accounts", {
+    headers: { origin: "http://localhost:3100" },
+    data: { name: "Wallet", type: "cash", currency: "USD" },
+  });
+  const wallet = (await second.json()).id;
+  const transfers = "/api/v1/transfers";
+  const moved = { fromAccountId: id, toAccountId: wallet, amount: "5" };
+  expect(await tryIt(page, "POST", transfers, moved)).toBe(201);
+  expect(await tryIt(page, "GET", transfers)).toBe(200);
+  const sent = await (await page.request.get(transfers)).json();
+  const transferId = sent.transfers[0].id;
+  const transfer = `${transfers}/{id}`;
+  expect(await tryIt(page, "GET", transfer, undefined, transferId)).toBe(200);
+  expect(await tryIt(page, "PATCH", transfer, { amount: "6" }, transferId)).toBe(200);
+  expect(await tryIt(page, "DELETE", transfer, undefined, transferId)).toBe(204);
+  expect(await tryIt(page, "POST", `${transfer}/restore`, undefined, transferId)).toBe(200);
+  expect(await tryIt(page, "DELETE", transfer, undefined, transferId)).toBe(204);
   expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
   expect(errors).toEqual([]);

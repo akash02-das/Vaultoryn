@@ -112,7 +112,7 @@ test("a lost reply does not record twice, and errors are explained", async ({ br
 
   await pickDate(page, "Date", "2025-12-01");
   await save(page).click();
-  await expect(main(page)).toContainText("balance starts on 2026-01-01");
+  await expect(main(page)).toContainText("The balance of Cash starts on 2026-01-01");
   await pickDate(page, "Date", "2026-02-01");
 
   // The server saves it, but the reply never arrives.

@@ -57,3 +57,44 @@ export const updateTransactionSchema = z
     notes: fields.notes.optional(),
   })
   .refine((value) => Object.values(value).some((v) => v !== undefined), "Nothing to change");
+
+const transferFields = {
+  date,
+  fromAccountId: z.uuid("Choose an account"),
+  toAccountId: z.uuid("Choose an account"),
+  amount: amount.describe("What leaves the first account, not counting the fee"),
+  receivedAmount: amount
+    .nullable()
+    .describe("What arrives. Needed only when the accounts use different currencies."),
+  feeAmount: amount
+    .nullable()
+    .describe("Charged to the first account on top of the amount. Send with feeCategoryId."),
+  feeCategoryId: z.uuid("Choose a category").nullable(),
+  notes: text(1000),
+};
+
+export const createTransferSchema = z.strictObject({
+  ...transferFields,
+  date: date.optional().describe("YYYY-MM-DD. Defaults to today."),
+  receivedAmount: transferFields.receivedAmount.default(null),
+  feeAmount: transferFields.feeAmount.default(null),
+  feeCategoryId: transferFields.feeCategoryId.default(null),
+  notes: transferFields.notes.default(null),
+  idempotencyKey: z
+    .uuid()
+    .optional()
+    .describe("Send the same value when retrying, and it is recorded once."),
+});
+
+export const updateTransferSchema = z
+  .strictObject({
+    date: transferFields.date.optional(),
+    fromAccountId: transferFields.fromAccountId.optional(),
+    toAccountId: transferFields.toAccountId.optional(),
+    amount: transferFields.amount.optional(),
+    receivedAmount: transferFields.receivedAmount.optional(),
+    feeAmount: transferFields.feeAmount.optional(),
+    feeCategoryId: transferFields.feeCategoryId.optional(),
+    notes: transferFields.notes.optional(),
+  })
+  .refine((value) => Object.values(value).some((v) => v !== undefined), "Nothing to change");

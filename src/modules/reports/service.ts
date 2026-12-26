@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { inVault } from "@/lib/db/in-vault";
 import { accounts, categories, entries, splits, transactions, vaults } from "@/lib/db/schema";
 import { todayIn } from "@/lib/dates";
@@ -45,7 +45,12 @@ export function getOverview(userId: string, options: { months?: number } = {}) {
       })
       .from(splits)
       .innerJoin(transactions, eq(transactions.id, splits.transactionId))
-      .innerJoin(entries, eq(entries.transactionId, transactions.id))
+      // The one entry the splits describe. A transfer with a fee has three entries, and joining
+      // them all would count the fee three times.
+      .innerJoin(
+        entries,
+        and(eq(entries.transactionId, transactions.id), inArray(entries.role, ["main", "fee"])),
+      )
       .where(and(isNull(transactions.deletedAt), gte(transactions.date, start)))
       .groupBy(sql`1`, entries.currency, splits.categoryId, splits.kind);
     const inBase = flows.filter((row) => row.currency === currency);

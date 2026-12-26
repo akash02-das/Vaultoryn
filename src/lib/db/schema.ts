@@ -247,6 +247,13 @@ export const entries = pgTable(
     accountId: uuid("account_id").notNull(),
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
     currency: text("currency").notNull(),
+    /**
+     * `main` and `fee` entries are what a transaction's splits describe; `transfer` entries
+     * only move money between accounts, so they never count as income or expense.
+     */
+    role: text("role", { enum: ["main", "transfer", "fee"] })
+      .notNull()
+      .default("main"),
     /** What was actually charged, when it differs from the account's currency. */
     originalAmountMinor: bigint("original_amount_minor", { mode: "bigint" }),
     originalCurrency: text("original_currency").references(() => currencies.code),
@@ -254,6 +261,7 @@ export const entries = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    check("entries_role_check", sql`${t.role} in ('main', 'transfer', 'fee')`),
     check(
       "entries_original_pair_check",
       sql`(${t.originalAmountMinor} is null) = (${t.originalCurrency} is null)`,

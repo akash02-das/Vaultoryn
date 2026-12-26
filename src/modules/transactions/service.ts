@@ -1,13 +1,21 @@
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "@/lib/db";
 import { inVault } from "@/lib/db/in-vault";
-import { accounts, categories, entries, splits, transactions, vaults } from "@/lib/db/schema";
-import { todayIn } from "@/lib/dates";
+import { entries, splits, transactions } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
 import type { CurrencyCode } from "@/lib/money/currencies";
 import { toDecimalString } from "@/lib/money/format";
-import { parseAmount } from "@/lib/money/parse";
+import {
+  assertNotFuture,
+  invalid,
+  keyReused,
+  positive,
+  recordedWith,
+  today,
+  usableAccount,
+  usableCategory,
+} from "./ledger";
 import { createTransactionSchema, TRANSACTION_TYPES, updateTransactionSchema } from "./validation";
 
 type Type = (typeof TRANSACTION_TYPES)[number];
@@ -28,67 +36,33 @@ type Draft = {
 
 const notFound = () =>
   new DomainError("not_found", "TRANSACTION_NOT_FOUND", "Transaction not found");
-const keyReused = () =>
-  new DomainError("conflict", "IDEMPOTENCY_KEY_REUSED", "This key already recorded something else");
-const invalid = (field: string, message: string) =>
-  new DomainError("invalid", "VALIDATION_FAILED", "Check the highlighted fields", {
-    [field]: message,
-  });
-
-function positive(field: string, text: string, currency: CurrencyCode) {
-  const result = parseAmount(text, currency);
-  if (!result.ok) throw invalid(field, result.error);
-  if (result.minor <= 0n) throw invalid(field, "Enter an amount above zero");
-  return result.minor;
-}
-
 /**
  * Checks a draft against the vault and turns it into the values to store. `current` is what an
  * edited transaction already uses: it may keep an account or category that was archived since.
  */
 async function resolve(tx: Tx, draft: Draft, current?: Draft) {
-  const [account] = await tx
-    .select()
-    .from(accounts)
-    .where(eq(accounts.id, draft.accountId))
-    // Holds off a change to the opening date until this transaction is saved.
-    .for("share");
-  // Another vault's row is invisible here, so it reads the same as a missing one.
-  if (!account) throw invalid("accountId", "That account does not exist");
-  if (account.archivedAt && draft.accountId !== current?.accountId) {
-    throw invalid("accountId", "That account is archived");
-  }
-
-  const [category] = await tx.select().from(categories).where(eq(categories.id, draft.categoryId));
-  if (!category) throw invalid("categoryId", "That category does not exist");
-  if (category.kind !== draft.type) {
-    throw invalid("categoryId", `Choose an ${draft.type} category`);
-  }
-  if (category.archivedAt && draft.categoryId !== current?.categoryId) {
-    throw invalid("categoryId", "That category is archived");
-  }
+  const account = await usableAccount(
+    tx,
+    "accountId",
+    draft.accountId,
+    draft.date,
+    current?.accountId,
+  );
+  const category = await usableCategory(
+    tx,
+    "categoryId",
+    draft.categoryId,
+    draft.type,
+    current?.categoryId,
+  );
 
   if (draft.refund && draft.type !== "expense") {
     throw invalid("refund", "Only an expense can be refunded");
   }
 
-  const [vault] = await tx.select({ timezone: vaults.timezone }).from(vaults);
-  if (draft.date > todayIn(vault!.timezone)) {
-    throw invalid("date", "The date cannot be in the future");
-  }
-  const [opening] = await tx
-    .select({ date: transactions.date })
-    .from(entries)
-    .innerJoin(transactions, eq(transactions.id, entries.transactionId))
-    .where(and(eq(entries.accountId, account.id), eq(transactions.type, "opening")));
-  if (opening && draft.date < opening.date) {
-    throw invalid(
-      "date",
-      `This account's balance starts on ${opening.date}. Choose a later date, or move that date back.`,
-    );
-  }
+  await assertNotFuture(tx, draft.date);
 
-  const currency = account.currency as CurrencyCode;
+  const currency = account.currency;
   // Money leaves the account for an expense; income and refunds come in.
   const sign = draft.type === "income" || draft.refund ? 1n : -1n;
 
@@ -197,23 +171,15 @@ export function getTransaction(userId: string, id: string) {
 export function createTransaction(userId: string, input: z.input<typeof createTransactionSchema>) {
   const { idempotencyKey, date, ...data } = createTransactionSchema.parse(input);
   return inVault(userId, keyReused, async (tx, { vaultId }) => {
-    const [vault] = await tx.select({ timezone: vaults.timezone }).from(vaults);
-    const draft: Draft = { ...data, date: date ?? todayIn(vault!.timezone) };
+    const draft: Draft = { ...data, date: date ?? (await today(tx)) };
 
     if (idempotencyKey) {
-      // A retry that arrives while the first request is still running waits here for it.
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtextextended(${`${vaultId}:${idempotencyKey}`}, 0))`,
-      );
-      const [earlier] = await tx
-        .select({ id: transactions.id })
-        .from(transactions)
-        .where(eq(transactions.idempotencyKey, idempotencyKey));
+      const earlier = await recordedWith(tx, vaultId, idempotencyKey);
       if (earlier) {
+        if (earlier.type !== draft.type) throw keyReused();
         const saved = await readOne(tx, earlier.id);
         const same =
           !saved.deleted &&
-          saved.type === draft.type &&
           saved.refund === draft.refund &&
           saved.accountId === draft.accountId &&
           saved.categoryId === draft.categoryId &&

@@ -6,6 +6,7 @@ import { accountContracts } from "@/modules/accounts/contracts";
 import { categoryContracts } from "@/modules/categories/contracts";
 import { reportContracts } from "@/modules/reports/contracts";
 import { transactionContracts } from "@/modules/transactions/contracts";
+import { transferContracts } from "@/modules/transactions/transfer-contracts";
 import { vaultContracts } from "@/modules/vaults/contracts";
 import { errorSchema } from "./errors";
 import type { Contract } from "./contract";
@@ -16,6 +17,7 @@ export const contracts: Contract[] = [
   ...accountContracts,
   ...categoryContracts,
   ...transactionContracts,
+  ...transferContracts,
   ...reportContracts,
 ];
 
