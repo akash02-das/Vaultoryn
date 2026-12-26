@@ -1,0 +1,28 @@
+import { sql } from "drizzle-orm";
+import { inVault } from "@/lib/db/in-vault";
+import { DomainError } from "@/lib/errors";
+import { vaults } from "@/lib/db/schema";
+import { todayIn } from "@/lib/dates";
+import { ensureRates } from "./download";
+
+export const unexpected = () => new DomainError("conflict", "CONFLICT", "Try again");
+
+/** What this vault needs rates for: nothing, if all its money is in the base currency. */
+function needs(userId: string) {
+  return inVault(userId, unexpected, async (tx) => {
+    const [vault] = await tx
+      .select({ base: vaults.baseCurrency, timezone: vaults.timezone })
+      .from(vaults);
+    const { rows } = await tx.execute<{ since: string | null }>(sql`
+      select min(t.date)::text as since
+      from entries e join transactions t on t.id = e.transaction_id
+      where e.currency <> ${vault!.base}`);
+    return { since: rows[0]!.since, today: todayIn(vault!.timezone) };
+  });
+}
+
+/** Call before reading converted figures. Downloads outside any database transaction. */
+export async function refreshRates(userId: string, { now = false } = {}) {
+  const { since, today } = await needs(userId);
+  return ensureRates(since ?? today, today, { now: now && since !== null });
+}

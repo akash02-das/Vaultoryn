@@ -158,7 +158,7 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
         </dl>
         {summary.data.otherCurrencies.length > 0 && (
           <div className="mt-5 border-t border-white/25 pt-3 text-sm">
-            <p className="text-white/80">Not included yet, until exchange rates arrive:</p>
+            <p className="text-white/80">Not included, for want of an exchange rate:</p>
             <ul className="flex flex-wrap gap-x-6">
               {summary.data.otherCurrencies.map((other) => (
                 <li key={other.currency}>
@@ -193,8 +193,8 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
 
       {overview.data.otherCurrencies.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Income and spending in {overview.data.otherCurrencies.join(", ")} are not in these figures
-          yet.
+          No exchange rate for {overview.data.otherCurrencies.join(", ")}, so these figures leave it
+          out.
         </p>
       )}
 

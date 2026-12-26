@@ -3,8 +3,11 @@ import { inVault } from "@/lib/db/in-vault";
 import { accounts, categories, entries, splits, transactions, vaults } from "@/lib/db/schema";
 import { todayIn } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
+import { convert } from "@/lib/money/convert";
 import type { CurrencyCode } from "@/lib/money/currencies";
 import { toDecimalString } from "@/lib/money/format";
+import { loadRates } from "@/modules/rates/book";
+import { refreshRates } from "@/modules/rates/refresh";
 
 /** Reports only read, so there is nothing to collide with. */
 const unexpected = () => new DomainError("conflict", "CONFLICT", "Try again");
@@ -19,11 +22,13 @@ const nextDay = (date: string) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /**
- * The figures behind the dashboard, in the base currency only: amounts in other currencies are
- * named, not converted, until exchange rates arrive.
+ * The figures behind the dashboard, in the base currency. Income and spending use the rate of
+ * the day they happened, so past months never move; net worth uses each day's own rate.
+ * Anything without a rate is left out and its currency named.
  */
-export function getOverview(userId: string, options: { months?: number } = {}) {
+export async function getOverview(userId: string, options: { months?: number } = {}) {
   const months = options.months ?? 6;
+  await refreshRates(userId);
   return inVault(userId, unexpected, async (tx) => {
     const [vault] = await tx
       .select({ timezone: vaults.timezone, baseCurrency: vaults.baseCurrency })
@@ -37,7 +42,7 @@ export function getOverview(userId: string, options: { months?: number } = {}) {
 
     const flows = await tx
       .select({
-        month: sql<string>`to_char(${transactions.date}, 'YYYY-MM')`,
+        date: transactions.date,
         currency: entries.currency,
         categoryId: splits.categoryId,
         kind: splits.kind,
@@ -52,23 +57,39 @@ export function getOverview(userId: string, options: { months?: number } = {}) {
         and(eq(entries.transactionId, transactions.id), inArray(entries.role, ["main", "fee"])),
       )
       .where(and(isNull(transactions.deletedAt), gte(transactions.date, start)))
-      .groupBy(sql`1`, entries.currency, splits.categoryId, splits.kind);
-    const inBase = flows.filter((row) => row.currency === currency);
+      .groupBy(transactions.date, entries.currency, splits.categoryId, splits.kind);
+    const rates = await loadRates(
+      tx,
+      currency,
+      // Every currency the vault holds, for the net worth line as well.
+      (await tx.selectDistinct({ currency: accounts.currency }).from(accounts)).map(
+        (a) => a.currency as CurrencyCode,
+      ),
+      today,
+    );
+    const missing = new Set<CurrencyCode>();
 
     const totals = new Map(range.map((m) => [m, { income: 0n, expense: 0n }]));
     const spent = new Map<string, bigint>();
     const tree = new Map((await tx.select().from(categories)).map((c) => [c.id, c]));
-    for (const row of inBase) {
-      const bucket = totals.get(row.month);
+    for (const row of flows) {
+      const rowMonth = row.date.slice(0, 7);
+      const bucket = totals.get(rowMonth);
       if (!bucket) continue;
-      const amount = BigInt(row.total);
+      const from = row.currency as CurrencyCode;
+      const rate = rates.on(from, row.date);
+      if (!rate) {
+        missing.add(from);
+        continue;
+      }
+      const amount = convert(BigInt(row.total), from, currency, rate);
       if (row.kind === "income") {
         bucket.income += amount;
         continue;
       }
       // Stored as money leaving (negative); refunds are positive and reduce the total.
       bucket.expense -= amount;
-      if (row.month !== month) continue;
+      if (rowMonth !== month) continue;
       const top = tree.get(row.categoryId)!.parentId ?? row.categoryId;
       spent.set(top, (spent.get(top) ?? 0n) - amount);
     }
@@ -77,6 +98,7 @@ export function getOverview(userId: string, options: { months?: number } = {}) {
     const changes = await tx
       .select({
         date: transactions.date,
+        currency: entries.currency,
         total: sql<string>`sum(${entries.amountMinor})::text`,
       })
       .from(entries)
@@ -87,22 +109,30 @@ export function getOverview(userId: string, options: { months?: number } = {}) {
           isNull(transactions.deletedAt),
           isNull(accounts.archivedAt),
           eq(accounts.includeInNetWorth, true),
-          eq(accounts.currency, currency),
         ),
       )
-      .groupBy(transactions.date)
+      .groupBy(transactions.date, entries.currency)
       .orderBy(transactions.date);
 
     const netWorth: { date: string; amount: string }[] = [];
     if (changes.length > 0) {
-      const byDate = new Map(changes.map((row) => [row.date, BigInt(row.total)]));
+      const balances = new Map<CurrencyCode, bigint>();
+      const apply = (row: (typeof changes)[number]) => {
+        const held = row.currency as CurrencyCode;
+        balances.set(held, (balances.get(held) ?? 0n) + BigInt(row.total));
+      };
       const first = changes[0]!.date > start ? changes[0]!.date : start;
-      let running = changes
-        .filter((row) => row.date < first)
-        .reduce((sum, row) => sum + BigInt(row.total), 0n);
+      let next = 0;
+      while (next < changes.length && changes[next]!.date < first) apply(changes[next++]!);
       for (let date = first; date <= today; date = nextDay(date)) {
-        running += byDate.get(date) ?? 0n;
-        netWorth.push({ date, amount: money(running) });
+        while (next < changes.length && changes[next]!.date <= date) apply(changes[next++]!);
+        let total = 0n;
+        for (const [held, balance] of balances) {
+          const rate = balance === 0n ? undefined : rates.on(held, date);
+          if (rate) total += convert(balance, held, currency, rate);
+          else if (balance !== 0n) missing.add(held);
+        }
+        netWorth.push({ date, amount: money(total) });
       }
     }
 
@@ -122,9 +152,7 @@ export function getOverview(userId: string, options: { months?: number } = {}) {
           return { categoryId, name, icon, color, amount: money(amount) };
         }),
       netWorth,
-      otherCurrencies: [
-        ...new Set(flows.filter((f) => f.currency !== currency).map((f) => f.currency)),
-      ].sort() as CurrencyCode[],
+      otherCurrencies: [...missing].sort(),
     };
   });
 }

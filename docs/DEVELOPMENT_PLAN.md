@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; a design refresh of everything up to 3.1 is built and awaiting review; transfers (3.2, API and screens) are built and awaiting review; the transaction list (3.3, API and screens) is built. Phase 3 is complete and awaiting review before release. Edit, delete and restore were built with it, ahead of 3.3. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; a design refresh of everything up to 3.1 is built and awaiting review; transfers (3.2, API and screens) are built and awaiting review; the transaction list (3.3, API and screens) is built. Phase 3 is complete and awaiting review before release. Edit, delete and restore were built with it, ahead of 3.3. Phase 4: the backend (rates, manual rates, converted totals) is built and awaiting review; its screens are not started. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 

@@ -115,6 +115,14 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "PATCH", transfer, { amount: "6" }, transferId)).toBe(200);
   expect(await tryIt(page, "GET", "/api/v1/activity")).toBe(200);
   expect(await tryIt(page, "GET", "/api/v1/payees")).toBe(200);
+  expect(await tryIt(page, "GET", "/api/v1/rates")).toBe(200);
+  expect(await tryIt(page, "POST", "/api/v1/rates/refresh")).toBe(200);
+  const own = { currency: "BDT", rate: "0.0082" };
+  expect(await tryIt(page, "PUT", "/api/v1/rates/own", own)).toBe(200);
+  expect(await tryIt(page, "GET", "/api/v1/rates/own")).toBe(200);
+  const listed = await page.request.get("/api/v1/rates/own");
+  const [{ id: rateId }] = (await listed.json()).rates;
+  expect(await tryIt(page, "DELETE", "/api/v1/rates/own/{id}", undefined, rateId)).toBe(204);
   const bulk = { ids: [transactionId], categoryId: expenseIds[1] };
   const restored = `${transactions}/{id}/restore`;
   expect(await tryIt(page, "POST", restored, undefined, transactionId)).toBe(200);

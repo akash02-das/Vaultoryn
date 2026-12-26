@@ -9,7 +9,7 @@ export const overviewContract = defineContract({
   tag: "Reports",
   summary: "Income, spending and net worth for the dashboard",
   description:
-    "Base currency only; other currencies are listed in `otherCurrencies`. Spending is net of refunds. `spending` covers the current month, with subcategories added to their parent.",
+    "In the base currency. Income and spending use each day's rate. Currencies with no known rate are left out and listed in `otherCurrencies`. Spending is net of refunds. `spending` covers the current month, with subcategories added to their parent.",
   query: z.strictObject({ months: z.coerce.number().int().min(1).max(12).default(6) }),
   response: z.object({
     currency: z.enum(CURRENCY_CODES),

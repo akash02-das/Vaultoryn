@@ -15,6 +15,7 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { ACCOUNT_TYPES } from "../../modules/accounts/types";
 import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_KINDS } from "../../modules/categories/types";
@@ -345,5 +346,51 @@ export const splits = pgTable(
     }),
     index("splits_transaction_idx").on(t.transactionId),
     index("splits_category_idx").on(t.categoryId),
+  ],
+);
+
+/**
+ * Published daily rates, shared by every vault: how many units of a currency one US dollar
+ * bought. Reference data, so no vault and no row-level security; only the downloader writes it.
+ */
+export const exchangeRates = pgTable(
+  "exchange_rates",
+  {
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    date: date("date", { mode: "string" }).notNull(),
+    perUsd: numeric("per_usd", { precision: 24, scale: 12 }).notNull(),
+    source: text("source").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.currency, t.date] }),
+    check("exchange_rates_positive_check", sql`${t.perUsd} > 0`),
+  ],
+);
+
+/** A person's own rate, such as their bank's. One unit of `currency` costs `rate` of `quote`. */
+export const rateOverrides = pgTable(
+  "rate_overrides",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    quote: text("quote")
+      .notNull()
+      .references(() => currencies.code),
+    /** Applies from this date until a later one for the same pair. */
+    date: date("date", { mode: "string" }).notNull(),
+    rate: numeric("rate", { precision: 24, scale: 12 }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("rate_overrides_key").on(t.vaultId, t.currency, t.quote, t.date),
+    check("rate_overrides_positive_check", sql`${t.rate} > 0`),
+    check("rate_overrides_pair_check", sql`${t.currency} <> ${t.quote}`),
   ],
 );

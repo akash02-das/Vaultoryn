@@ -64,6 +64,20 @@
       "when": 1798249662489,
       "tag": "0008_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798312769366,
+      "tag": "0009_rates",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798312771371,
+      "tag": "0010_rates_security",
+      "breakpoints": true
     }
   ]
 }

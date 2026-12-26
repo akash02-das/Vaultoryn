@@ -50,12 +50,25 @@ export const accountSummaryContract = defineContract({
   tag,
   summary: "Net worth in your base currency",
   description:
-    "Counts active accounts marked for net worth. Other currencies are listed separately, without conversion, until exchange rates arrive.",
+    "Counts active accounts marked for net worth, converting other currencies at today's rate. `converted` shows each rate used. Money with no known rate is left out, listed in `otherCurrencies`, and `complete` is false.",
   response: z.object({
     baseCurrency: z.enum(CURRENCY_CODES),
     netWorth: money,
     assets: money,
     liabilities: money,
+    complete: z.boolean(),
+    converted: z.array(
+      z.object({
+        accountId: z.uuid(),
+        currency: z.enum(CURRENCY_CODES),
+        balance: money,
+        balanceInBase: money,
+        rate: z.string(),
+        rateDate: z.iso.date(),
+        source: z.string(),
+        stale: z.boolean(),
+      }),
+    ),
     otherCurrencies: z.array(z.object({ currency: z.enum(CURRENCY_CODES), balance: money })),
   }),
   errors: { 404: "`VAULT_NOT_FOUND`" },

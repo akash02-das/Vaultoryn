@@ -8,8 +8,11 @@ import { todayIn } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
 import type { CurrencyCode } from "@/lib/money/currencies";
 import { toDecimalString } from "@/lib/money/format";
+import { convert, rateText } from "@/lib/money/convert";
 import { parseAmount } from "@/lib/money/parse";
 import { purgeDeleted } from "@/modules/transactions/purge";
+import { isStale, loadRates } from "@/modules/rates/book";
+import { refreshRates } from "@/modules/rates/refresh";
 import { createAccountSchema, updateAccountSchema } from "./validation";
 
 const accountNotFound = () =>
@@ -246,27 +249,57 @@ export function deleteAccount(userId: string, id: string) {
   });
 }
 
-export function summarizeAccounts(userId: string) {
+export async function summarizeAccounts(userId: string) {
+  await refreshRates(userId);
   return inVault(userId, async (tx, { vaultId }) => {
-    const { baseCurrency } = await vaultSettings(tx, vaultId);
+    const { baseCurrency, timezone } = await vaultSettings(tx, vaultId);
+    const today = todayIn(timezone);
     const counted = (await readAccounts(tx, {})).filter((a) => a.includeInNetWorth);
+    const rates = await loadRates(
+      tx,
+      baseCurrency,
+      counted.map((a) => a.currency),
+      today,
+    );
+    const text = (minor: bigint) => toDecimalString(minor, baseCurrency);
 
     let assets = 0n;
     let liabilities = 0n;
     const others = new Map<CurrencyCode, bigint>();
-    for (const { currency, balance } of counted) {
+    const converted = [];
+    for (const { id, currency, balance } of counted) {
       // The decimal string has a fixed number of places, so removing the point gives minor units.
       const minor = BigInt(balance.replace(".", ""));
-      if (currency !== baseCurrency) others.set(currency, (others.get(currency) ?? 0n) + minor);
-      else if (minor >= 0n) assets += minor;
-      else liabilities += minor;
+      const rate = rates.on(currency, today);
+      // Nothing to convert is nothing to miss.
+      if (!rate && minor !== 0n) {
+        others.set(currency, (others.get(currency) ?? 0n) + minor);
+        continue;
+      }
+      const inBase = rate ? convert(minor, currency, baseCurrency, rate) : 0n;
+      if (inBase >= 0n) assets += inBase;
+      else liabilities += inBase;
+      if (currency !== baseCurrency && rate) {
+        converted.push({
+          accountId: id,
+          currency,
+          balance,
+          balanceInBase: text(inBase),
+          rate: rateText(rate),
+          rateDate: rate.date,
+          source: rate.source,
+          stale: isStale(rate, today),
+        });
+      }
     }
-    const text = (minor: bigint) => toDecimalString(minor, baseCurrency);
     return {
       baseCurrency,
       netWorth: text(assets + liabilities),
       assets: text(assets),
       liabilities: text(liabilities),
+      /** False when money is left out for want of a rate. */
+      complete: others.size === 0,
+      converted,
       otherCurrencies: [...others].map(([currency, minor]) => ({
         currency,
         balance: toDecimalString(minor, currency),

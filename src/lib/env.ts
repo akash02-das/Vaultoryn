@@ -18,6 +18,8 @@ const schema = z.object({
     ),
   PASSWORD_BREACH_CHECK: z.enum(["true", "false"]).default("true"),
   API_DOCS: z.enum(["true", "false"]).optional(),
+  /** Off stops the daily exchange-rate download. Tests run with it off. */
+  RATES_FETCH: z.enum(["true", "false"]).default("true"),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 

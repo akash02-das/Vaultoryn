@@ -21,6 +21,7 @@ async function main() {
       ALLOWED_SIGNUP_EMAILS: "",
       PASSWORD_BREACH_CHECK: "false",
       API_DOCS: "true",
+      RATES_FETCH: "false",
     },
   });
 

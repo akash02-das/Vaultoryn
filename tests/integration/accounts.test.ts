@@ -110,6 +110,8 @@ describe("accounts", () => {
       assets: "125000.50",
       liabilities: "-5000.00",
       otherCurrencies: [{ currency: "USD", balance: "200.00" }],
+      complete: false,
+      converted: [],
     });
   });
 

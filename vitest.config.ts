@@ -18,6 +18,7 @@ export default defineConfig({
     include: ["tests/{unit,integration}/**/*.test.ts"],
     globalSetup: "./tests/integration/global-setup.ts",
     env: {
+      RATES_FETCH: "false",
       DATABASE_URL: testDatabase(process.env.DATABASE_URL),
       DATABASE_MIGRATION_URL: testDatabase(process.env.DATABASE_MIGRATION_URL),
     },
