@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { AccountIcon } from "@/components/accounts/account-icon";
+import { BudgetSummary } from "@/components/budgets/budget-summary";
 import { CashFlowChart, NetWorthChart } from "@/components/dashboard/charts";
 import { ConversionNote } from "@/components/rates/conversion-note";
 import { ConvertedBalance } from "@/components/rates/converted-balance";
@@ -25,7 +26,14 @@ import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAccounts, useCategories, useOverview, useSummary, useActivity } from "@/lib/api/hooks";
+import {
+  useAccounts,
+  useActivity,
+  useBudgets,
+  useCategories,
+  useOverview,
+  useSummary,
+} from "@/lib/api/hooks";
 import { formatMonth } from "@/lib/format-date";
 import { fromDecimalString, toDecimalString, type NumberFormat } from "@/lib/money/format";
 
@@ -37,7 +45,8 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
   const accounts = useAccounts();
   const categories = useCategories();
   const latest = useActivity({ limit: 5 });
-  const queries = [summary, overview, accounts, categories, latest];
+  const budgets = useBudgets();
+  const queries = [summary, overview, accounts, categories, latest, budgets];
 
   if (queries.some((q) => q.isError)) {
     return (
@@ -47,7 +56,14 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
       </div>
     );
   }
-  if (!summary.data || !overview.data || !accounts.data || !categories.data || !latest.data) {
+  if (
+    !summary.data ||
+    !overview.data ||
+    !accounts.data ||
+    !categories.data ||
+    !latest.data ||
+    !budgets.data
+  ) {
     return (
       <div className="space-y-6">
         <PageHeader title="Dashboard" />
@@ -228,6 +244,18 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
           ) : (
             <EmptyState icon={ChartPie} message="Nothing spent this month yet." />
           )}
+        </Panel>
+        <Panel
+          title="Budgets"
+          description="This budget month"
+          className="lg:col-span-5"
+          action={
+            <Link href="/budgets" className={more}>
+              {budgets.data.budgets.length ? "All budgets" : "Set budgets"}
+            </Link>
+          }
+        >
+          <BudgetSummary data={budgets.data} numberFormat={numberFormat} />
         </Panel>
         <Panel title="Net worth over time" description="Up to six months" className="lg:col-span-5">
           {netWorth.length > 1 ? (

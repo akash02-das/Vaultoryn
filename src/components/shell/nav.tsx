@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Landmark, LayoutDashboard, Settings } from "lucide-react";
+import { ArrowLeftRight, Landmark, LayoutDashboard, Settings, Target } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,6 +8,7 @@ const items = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Transactions", href: "/transactions", icon: ArrowLeftRight },
   { label: "Accounts", href: "/accounts", icon: Landmark },
+  { label: "Budgets", href: "/budgets", icon: Target },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

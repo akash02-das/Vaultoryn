@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; a design refresh of everything up to 3.1 is built and awaiting review; transfers (3.2, API and screens) are built and awaiting review; the transaction list (3.3, API and screens) is built. Phase 3 is complete and awaiting review before release. Edit, delete and restore were built with it, ahead of 3.3. Phase 4 (rates, manual rates, converted totals, changing the base currency; API and screens) is built and awaiting review before release. Phase 5: the backend (budgets, rollover, copying, month start day) is built and awaiting review; its screens are not started. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; a design refresh of everything up to 3.1 is built and awaiting review; transfers (3.2, API and screens) are built and awaiting review; the transaction list (3.3, API and screens) is built. Phase 3 is complete and awaiting review before release. Edit, delete and restore were built with it, ahead of 3.3. Phase 4 (rates, manual rates, converted totals, changing the base currency; API and screens) is built and awaiting review before release. Phase 5 (budgets, rollover, copying, month start day; API and screens) is built and awaiting review before release. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 
@@ -141,7 +141,7 @@ A new vault starts with a default set of income and expense categories, which th
 
 **Objective:** understand your finances at a glance.
 
-**Built early, with the design refresh:** net worth and its trend, month income and spending, spending by category, six months of income against spending, recent transactions and account summary. Still to do: savings rate, budget progress, date ranges, privacy mode.
+**Built early, with the design refresh:** net worth and its trend, month income and spending, spending by category, six months of income against spending, recent transactions and account summary. Budget progress came with Phase 5. Still to do: savings rate, date ranges, privacy mode.
 
 **Features:** net worth, month income and expense, savings rate, spending by category, income against expense over six months, budget progress, recent transactions, account summary, date ranges, privacy mode.
 

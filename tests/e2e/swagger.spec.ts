@@ -17,14 +17,16 @@ async function tryIt(page: Page, method: string, url: string, body?: object, id?
   if (body) await block.locator("textarea.body-param__text").fill(JSON.stringify(body));
   await block.getByRole("button", { name: "Execute" }).click();
   const status = block.locator(".live-responses-table tbody .response-col_status");
-  await expect(status).toBeVisible();
+  // Swagger UI redraws slowly with this many endpoints, well after the reply has arrived.
+  await expect(status).toBeVisible({ timeout: 20_000 });
   const code = Number((await status.innerText()).trim().split(/\s/)[0]);
   await block.locator(".opblock-summary-control").click();
   return code;
 }
 
 test("register, sign in and create a vault entirely from Swagger UI", async ({ page }) => {
-  test.setTimeout(120_000);
+  // One long walk through every endpoint, so it grows with each phase.
+  test.setTimeout(240_000);
   const errors: string[] = [];
   const external: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
