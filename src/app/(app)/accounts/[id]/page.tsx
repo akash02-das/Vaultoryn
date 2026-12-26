@@ -2,6 +2,7 @@ import { ArrowLeftRight, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountActivity } from "@/components/accounts/account-activity";
+import { ConvertedBalance } from "@/components/rates/converted-balance";
 import { ArchiveActions } from "@/components/ui/archive-actions";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -42,6 +43,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <p className="mt-1 font-display text-3xl font-semibold sm:text-4xl">
               {money(account.balance)}
             </p>
+            <ConvertedBalance accountId={account.id} numberFormat={vault.numberFormat} withRate />
             {!account.archived && (
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link href={`/transactions/new?account=${account.id}`} className={buttonClass()}>

@@ -3,6 +3,7 @@
 import { Landmark, Plus } from "lucide-react";
 import Link from "next/link";
 import { AccountIcon } from "@/components/accounts/account-icon";
+import { ConvertedBalance } from "@/components/rates/converted-balance";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -72,12 +73,18 @@ export function AccountsView(props: { showArchived: boolean; numberFormat: Numbe
                             </span>
                           )}
                         </span>
-                        <Money
-                          value={account.balance}
-                          currency={account.currency}
-                          numberFormat={props.numberFormat}
-                          className="max-w-[55%] text-right font-semibold"
-                        />
+                        <span className="flex max-w-[55%] flex-col items-end text-right">
+                          <Money
+                            value={account.balance}
+                            currency={account.currency}
+                            numberFormat={props.numberFormat}
+                            className="font-semibold"
+                          />
+                          <ConvertedBalance
+                            accountId={account.id}
+                            numberFormat={props.numberFormat}
+                          />
+                        </span>
                       </Link>
                     </li>
                   ))}

@@ -1,4 +1,4 @@
-import { ChevronRight, ShieldCheck, Tags, UserRound } from "lucide-react";
+import { ArrowRightLeft, ChevronRight, ShieldCheck, Tags, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/shell/sign-out-buttons";
@@ -51,6 +51,21 @@ export default async function SettingsPage() {
           <span className="block font-display text-lg font-semibold">Categories</span>
           <span className="text-sm text-muted-foreground">
             What your money comes from and goes to
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+      </Link>
+      <Link
+        href="/settings/rates"
+        className="flex items-center gap-4 rounded-card border border-border bg-card p-5 shadow-(--shadow-card) transition-colors hover:border-primary sm:p-6"
+      >
+        <span className={badge}>
+          <ArrowRightLeft aria-hidden className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-lg font-semibold">Currencies and rates</span>
+          <span className="text-sm text-muted-foreground">
+            Your base currency and how others convert into it
           </span>
         </span>
         <ChevronRight aria-hidden className="size-5 text-muted-foreground" />

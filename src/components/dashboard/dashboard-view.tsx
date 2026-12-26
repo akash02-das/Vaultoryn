@@ -14,6 +14,8 @@ import {
 import Link from "next/link";
 import { AccountIcon } from "@/components/accounts/account-icon";
 import { CashFlowChart, NetWorthChart } from "@/components/dashboard/charts";
+import { ConversionNote } from "@/components/rates/conversion-note";
+import { ConvertedBalance } from "@/components/rates/converted-balance";
 import { SpendingBreakdown } from "@/components/dashboard/spending-breakdown";
 import { TransactionRows } from "@/components/transactions/transaction-list";
 import { buttonClass } from "@/components/ui/button";
@@ -168,12 +170,16 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
                     currency={other.currency}
                     numberFormat={numberFormat}
                     className="text-white!"
-                  />
+                  />{" "}
+                  <Link href={`/settings/rates?currency=${other.currency}`} className="underline">
+                    Set a rate<span className="sr-only"> for {other.currency}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
         )}
+        <ConversionNote converted={summary.data.converted} />
       </section>
 
       <dl aria-label="This month" className="grid gap-4 sm:grid-cols-3">
@@ -193,8 +199,11 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
 
       {overview.data.otherCurrencies.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          No exchange rate for {overview.data.otherCurrencies.join(", ")}, so these figures leave it
-          out.
+          No exchange rate for {overview.data.otherCurrencies.join(", ")} on some days, so the
+          figures and charts leave it out on those days.{" "}
+          <Link href="/settings/rates" className="text-primary underline">
+            Exchange rates
+          </Link>
         </p>
       )}
 
@@ -267,12 +276,15 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
                 <li key={account.id} className="flex items-center gap-3">
                   <AccountIcon type={account.type} />
                   <span className="min-w-0 flex-1 truncate text-sm">{account.name}</span>
-                  <Money
-                    value={account.balance}
-                    currency={account.currency}
-                    numberFormat={numberFormat}
-                    className="max-w-[55%] text-right text-sm font-semibold"
-                  />
+                  <span className="flex max-w-[55%] flex-col items-end text-right">
+                    <Money
+                      value={account.balance}
+                      currency={account.currency}
+                      numberFormat={numberFormat}
+                      className="text-sm font-semibold"
+                    />
+                    <ConvertedBalance accountId={account.id} numberFormat={numberFormat} />
+                  </span>
                 </li>
               ))}
             </ul>

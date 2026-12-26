@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useRouter } from "next/navigation";
 import type { listAccounts, summarizeAccounts } from "@/modules/accounts/service";
 import type { listCategories } from "@/modules/categories/service";
+import type { listOwnRates, listRates } from "@/modules/rates/service";
 import type { getOverview } from "@/modules/reports/service";
 import type { listTransactions } from "@/modules/transactions/service";
 import type { listTransfers } from "@/modules/transactions/transfers";
@@ -18,6 +19,9 @@ export type Activity = Transaction | Transfer;
 export const isTransfer = (item: Activity): item is Transfer => "fromAccountId" in item;
 export type Summary = Awaited<ReturnType<typeof summarizeAccounts>>;
 export type Overview = Awaited<ReturnType<typeof getOverview>>;
+
+export type Rates = Awaited<ReturnType<typeof listRates>>;
+export type OwnRate = Awaited<ReturnType<typeof listOwnRates>>[number];
 
 export class RequestError extends Error {
   constructor(
@@ -75,6 +79,10 @@ export const usePayees = () =>
 
 export const useSummary = () => useGet<Summary>("/api/v1/accounts/summary");
 export const useOverview = () => useGet<Overview>("/api/v1/reports/overview");
+
+export const useRates = () => useGet<Rates>("/api/v1/rates");
+export const useOwnRates = () =>
+  useGet("/api/v1/rates/own", (data: { rates: OwnRate[] }) => data.rates);
 
 type Change = {
   method: "POST" | "PUT" | "PATCH" | "DELETE";
