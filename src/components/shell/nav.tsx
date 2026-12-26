@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 // Entries without an href are not built yet.
 const items = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Transactions", icon: ArrowLeftRight },
+  { label: "Transactions", href: "/transactions", icon: ArrowLeftRight },
   { label: "Accounts", href: "/accounts", icon: Landmark },
   { label: "Budgets", icon: PiggyBank },
   { label: "Settings", href: "/settings", icon: Settings },

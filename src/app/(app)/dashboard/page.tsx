@@ -1,20 +1,23 @@
 import { CircleCheck, CircleDashed } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { requireVault } from "@/lib/session";
 import { listAccounts, summarizeAccounts } from "@/modules/accounts/service";
 import { listCategories } from "@/modules/categories/service";
+import { listTransactions } from "@/modules/transactions/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const { user, vault } = await requireVault();
-  const [summary, accounts, categories] = await Promise.all([
+  const [summary, accounts, categories, latest] = await Promise.all([
     summarizeAccounts(user.id),
     listAccounts(user.id, { includeArchived: true }),
     listCategories(user.id, { includeArchived: true }),
+    listTransactions(user.id, { limit: 1 }),
   ]);
   const { numberFormat } = vault;
   const steps = [
@@ -29,13 +32,24 @@ export default async function DashboardPage() {
       done: categories.length > 0,
       href: "/settings/categories",
     },
-    { label: "Record your first transaction", done: false },
+    {
+      label: "Record your first transaction",
+      done: latest.length > 0,
+      href: "/transactions/new",
+    },
     { label: "Set a monthly budget", done: false },
   ];
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold">Dashboard</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-2xl font-semibold">Dashboard</h1>
+        {accounts.length > 0 && (
+          <Link href="/transactions/new" className={buttonClass()}>
+            Add transaction
+          </Link>
+        )}
+      </div>
       <Card>
         <p className="text-sm text-muted">Net worth</p>
         <p className="mt-1 font-display text-3xl font-semibold">
@@ -97,7 +111,7 @@ export default async function DashboardPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm text-muted">Transactions and budgets arrive in later phases.</p>
+        <p className="mt-4 text-sm text-muted">Budgets arrive in a later phase.</p>
       </Card>
     </div>
   );

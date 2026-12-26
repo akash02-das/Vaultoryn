@@ -37,6 +37,14 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       <Card>
         <p className="text-sm text-muted">Balance</p>
         <p className="mt-1 font-display text-3xl font-semibold">{money(account.balance)}</p>
+        {!account.archived && (
+          <Link
+            href={`/transactions/new?account=${account.id}`}
+            className={buttonClass("primary", "mt-4")}
+          >
+            Add transaction
+          </Link>
+        )}
       </Card>
       <Card>
         <dl className="space-y-3 text-sm">
