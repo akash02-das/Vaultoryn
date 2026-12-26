@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -85,6 +85,8 @@ export function TransactionForm(props: {
   today: string;
   /** Present when editing. */
   transactionId?: string;
+  /** Chosen above the form when adding. */
+  type?: "expense" | "income";
 }) {
   const router = useRouter();
   const { mutateAsync } = useApiMutation();
@@ -107,6 +109,15 @@ export function TransactionForm(props: {
   });
   const currency = currencyOf(accountId);
   const categories = props.categories.filter((c) => c.kind === type);
+
+  // What was typed stays when switching between expense and income; the category cannot.
+  const chosenType = props.type;
+  useEffect(() => {
+    if (!chosenType || chosenType === form.getValues("type")) return;
+    form.setValue("type", chosenType);
+    form.setValue("categoryId", "");
+    form.clearErrors("categoryId");
+  }, [chosenType, form]);
 
   /** 100 taka must not silently become 100 dollars when the account changes. */
   function accountChanged(id: string) {
@@ -161,30 +172,6 @@ export function TransactionForm(props: {
   return (
     <form method="post" onSubmit={submit} noValidate className="space-y-4">
       {error && <Notice tone="error">{error}</Notice>}
-      {!editing && (
-        <fieldset className="grid grid-cols-2 gap-2">
-          <legend className="sr-only">Type</legend>
-          {(["expense", "income"] as const).map((value) => (
-            <label
-              key={value}
-              className="flex h-10 cursor-pointer items-center justify-center rounded-control border border-border text-sm font-medium capitalize has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2"
-            >
-              <input
-                type="radio"
-                value={value}
-                className="sr-only"
-                {...form.register("type", {
-                  onChange: () => {
-                    form.setValue("categoryId", "");
-                    form.clearErrors("categoryId");
-                  },
-                })}
-              />
-              {value}
-            </label>
-          ))}
-        </fieldset>
-      )}
       <Input
         label={currency ? `Amount (${currency})` : "Amount"}
         inputMode="decimal"

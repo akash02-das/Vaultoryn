@@ -50,7 +50,10 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
         <>
           <Card>
             <TransactionForm
-              {...await formOptions(user.id, transaction)}
+              {...await formOptions(user.id, {
+                accountIds: [transaction.accountId],
+                categoryId: transaction.categoryId,
+              })}
               transactionId={transaction.id}
               today={todayIn(vault.timezone)}
               defaults={{

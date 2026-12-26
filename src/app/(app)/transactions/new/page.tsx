@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TransactionForm } from "@/components/transactions/transaction-form";
+import { NewTransaction } from "@/components/transactions/new-transaction";
 import { Card } from "@/components/ui/card";
-import { todayIn } from "@/lib/dates";
 import { PageHeader } from "@/components/ui/page-header";
+import { todayIn } from "@/lib/dates";
 import { requireVault } from "@/lib/session";
 import { formOptions } from "../options";
 
@@ -12,15 +12,14 @@ export const metadata: Metadata = { title: "Add transaction" };
 export default async function NewTransactionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ account?: string }>;
+  searchParams: Promise<{ account?: string; to?: string; type?: string }>;
 }) {
   const { user, vault } = await requireVault();
-  const today = todayIn(vault.timezone);
   const options = await formOptions(user.id);
-  const { account } = await searchParams;
+  const query = await searchParams;
+  const known = (id?: string) => options.accounts.find((a) => a.id === id)?.id;
   const chosen =
-    options.accounts.find((a) => a.id === account) ??
-    (options.accounts.length === 1 ? options.accounts[0] : undefined);
+    known(query.account) ?? (options.accounts.length === 1 ? options.accounts[0]!.id : "");
 
   return (
     <div className="mx-auto max-w-md space-y-6">
@@ -37,21 +36,14 @@ export default async function NewTransactionPage({
             first, so there is somewhere for the money to come from.
           </p>
         ) : (
-          <TransactionForm
+          <NewTransaction
             {...options}
-            today={today}
-            defaults={{
-              type: "expense",
-              date: today,
-              accountId: chosen?.id ?? "",
-              categoryId: "",
-              amount: "",
-              refund: false,
-              originalCurrency: "",
-              originalAmount: "",
-              payee: "",
-              notes: "",
-            }}
+            today={todayIn(vault.timezone)}
+            initialType={
+              query.type === "transfer" || query.type === "income" ? query.type : "expense"
+            }
+            accountId={chosen}
+            toAccountId={known(query.to) ?? ""}
           />
         )}
       </Card>

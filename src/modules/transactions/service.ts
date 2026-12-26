@@ -137,6 +137,7 @@ async function read(tx: Tx, filter: Filter) {
       payee: transaction.payee,
       notes: transaction.notes,
       deleted: transaction.deletedAt !== null,
+      createdAt: transaction.createdAt.toISOString(),
     };
   });
 }

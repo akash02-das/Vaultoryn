@@ -170,6 +170,7 @@ async function read(tx: Tx, filter: Filter) {
       feeCategoryId: fee?.categoryId ?? null,
       notes: row.notes,
       deleted: row.deletedAt !== null,
+      createdAt: row.createdAt.toISOString(),
     };
   });
 }

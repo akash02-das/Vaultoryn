@@ -10,8 +10,12 @@ import { Notice } from "@/components/ui/notice";
 import { apiRequest } from "@/lib/api/client";
 import { useApiMutation } from "@/lib/api/hooks";
 
+const NOUNS = { transactions: "Transaction", transfers: "Transfer" };
+type Target = { id: string; resource?: keyof typeof NOUNS };
+
 /** No "are you sure?": Undo is offered straight afterwards. */
-export function DeleteTransaction({ id }: { id: string }) {
+export function DeleteTransaction({ id, resource = "transactions" }: Target) {
+  const noun = NOUNS[resource];
   const router = useRouter();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>();
@@ -20,18 +24,18 @@ export function DeleteTransaction({ id }: { id: string }) {
 
   // Runs from the toast, after this button has left the screen.
   async function undo() {
-    const result = await apiRequest("POST", `/api/v1/transactions/${id}/restore`);
+    const result = await apiRequest("POST", `/api/v1/${resource}/${id}/restore`);
     if (!result.ok) return toast.error(Object.values(result.fields ?? {})[0] ?? result.message);
     await queryClient.invalidateQueries();
-    toast.success("Transaction restored");
+    toast.success(`${noun} restored`);
   }
 
   async function remove() {
     setError(undefined);
-    const result = await mutateAsync({ method: "DELETE", path: `/api/v1/transactions/${id}` });
+    const result = await mutateAsync({ method: "DELETE", path: `/api/v1/${resource}/${id}` });
     if (!result.ok) return setError(result.message);
     setDeleted(true);
-    toast("Transaction deleted", { duration: 10_000, action: { label: "Undo", onClick: undo } });
+    toast(`${noun} deleted`, { duration: 10_000, action: { label: "Undo", onClick: undo } });
     router.push("/transactions");
     router.refresh();
   }
@@ -47,7 +51,8 @@ export function DeleteTransaction({ id }: { id: string }) {
   );
 }
 
-export function RestoreTransaction({ id }: { id: string }) {
+export function RestoreTransaction({ id, resource = "transactions" }: Target) {
+  const noun = NOUNS[resource];
   const router = useRouter();
   const [error, setError] = useState<string>();
   const { mutateAsync, isPending } = useApiMutation();
@@ -56,11 +61,11 @@ export function RestoreTransaction({ id }: { id: string }) {
     setError(undefined);
     const result = await mutateAsync({
       method: "POST",
-      path: `/api/v1/transactions/${id}/restore`,
+      path: `/api/v1/${resource}/${id}/restore`,
     });
     // A restore can be refused, for example if the account's opening date has moved.
     if (!result.ok) return setError(Object.values(result.fields ?? {})[0] ?? result.message);
-    toast.success("Transaction restored");
+    toast.success(`${noun} restored`);
     router.push("/transactions");
     router.refresh();
   }

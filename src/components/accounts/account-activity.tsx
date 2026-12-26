@@ -5,11 +5,11 @@ import { TransactionList } from "@/components/transactions/transaction-list";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListSkeleton, LoadError } from "@/components/ui/query-state";
-import { useAccounts, useCategories, useTransactions } from "@/lib/api/hooks";
+import { useAccounts, useCategories, useActivity } from "@/lib/api/hooks";
 import type { NumberFormat } from "@/lib/money/format";
 
 export function AccountActivity(props: { accountId: string; numberFormat: NumberFormat }) {
-  const transactions = useTransactions({ limit: 10, accountId: props.accountId });
+  const transactions = useActivity({ limit: 10, accountId: props.accountId });
   const accounts = useAccounts();
   const categories = useCategories();
   const queries = [transactions, accounts, categories];
@@ -28,6 +28,7 @@ export function AccountActivity(props: { accountId: string; numberFormat: Number
   return (
     <TransactionList
       transactions={transactions.data}
+      accountId={props.accountId}
       accounts={accounts.data}
       categories={categories.data}
       numberFormat={props.numberFormat}

@@ -1,4 +1,4 @@
-import { Pencil, Plus } from "lucide-react";
+import { ArrowLeftRight, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountActivity } from "@/components/accounts/account-activity";
@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate } from "@/lib/format-date";
-import { ACCOUNT_TYPE_LABELS } from "@/modules/accounts/types";
+import { ACCOUNT_TYPE_LABELS, isDebtType } from "@/modules/accounts/types";
 import { loadAccount } from "./load";
 
 export const metadata: Metadata = { title: "Account" };
@@ -43,13 +43,23 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
               {money(account.balance)}
             </p>
             {!account.archived && (
-              <Link
-                href={`/transactions/new?account=${account.id}`}
-                className={buttonClass("primary", "mt-4")}
-              >
-                <Plus aria-hidden />
-                Add transaction
-              </Link>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href={`/transactions/new?account=${account.id}`} className={buttonClass()}>
+                  <Plus aria-hidden />
+                  Add transaction
+                </Link>
+                <Link
+                  href={`/transactions/new?type=transfer&${isDebtType(account.type) ? "to" : "account"}=${account.id}`}
+                  className={buttonClass("secondary")}
+                >
+                  <ArrowLeftRight aria-hidden />
+                  {account.type === "credit_card"
+                    ? "Pay this card"
+                    : account.type === "loan"
+                      ? "Repay loan"
+                      : "Transfer"}
+                </Link>
+              </div>
             )}
           </Card>
           <AccountActivity accountId={account.id} numberFormat={vault.numberFormat} />

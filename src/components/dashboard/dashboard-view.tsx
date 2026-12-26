@@ -23,13 +23,7 @@ import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  useAccounts,
-  useCategories,
-  useOverview,
-  useSummary,
-  useTransactions,
-} from "@/lib/api/hooks";
+import { useAccounts, useCategories, useOverview, useSummary, useActivity } from "@/lib/api/hooks";
 import { formatMonth } from "@/lib/format-date";
 import { fromDecimalString, toDecimalString, type NumberFormat } from "@/lib/money/format";
 
@@ -40,7 +34,7 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
   const overview = useOverview();
   const accounts = useAccounts();
   const categories = useCategories();
-  const latest = useTransactions({ limit: 5 });
+  const latest = useActivity({ limit: 5 });
   const queries = [summary, overview, accounts, categories, latest];
 
   if (queries.some((q) => q.isError)) {

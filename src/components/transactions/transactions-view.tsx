@@ -8,15 +8,15 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListSkeleton, LoadError } from "@/components/ui/query-state";
-import { useAccounts, useCategories, useTransactions } from "@/lib/api/hooks";
+import { useAccounts, useCategories, useActivity } from "@/lib/api/hooks";
 import type { NumberFormat } from "@/lib/money/format";
 
 const LIMIT = 50;
 
 export function TransactionsView(props: { deleted: boolean; numberFormat: NumberFormat }) {
   const { deleted } = props;
-  const transactions = useTransactions({ limit: LIMIT, deleted });
-  const trash = useTransactions({ limit: 1, deleted: true });
+  const transactions = useActivity({ limit: LIMIT, deleted });
+  const trash = useActivity({ limit: 1, deleted: true });
   const accounts = useAccounts();
   const categories = useCategories();
   const queries = [transactions, accounts, categories];

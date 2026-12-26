@@ -16,6 +16,7 @@ const transfer = z.object({
   feeCategoryId: z.uuid().nullable(),
   notes: z.string().nullable(),
   deleted: z.boolean(),
+  createdAt: z.iso.datetime().describe("When it was recorded; orders items on the same date"),
 });
 
 const tag = "Transfers";

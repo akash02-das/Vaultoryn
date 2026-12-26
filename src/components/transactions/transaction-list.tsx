@@ -1,60 +1,117 @@
+import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { CategoryGlyph } from "@/components/categories/appearance";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
-import type { Account, Category, Transaction } from "@/lib/api/hooks";
+import { isTransfer, type Account, type Activity, type Category } from "@/lib/api/hooks";
 import { formatDate } from "@/lib/format-date";
+import type { CurrencyCode } from "@/lib/money/currencies";
 import type { NumberFormat } from "@/lib/money/format";
 
 type Props = {
-  transactions: Transaction[];
+  transactions: Activity[];
   accounts: Account[];
   categories: Category[];
   numberFormat: NumberFormat;
+  /** On an account's own page, transfers show as money in or out of it. */
+  accountId?: string;
 };
 
-export function TransactionRows({ transactions, accounts, categories, numberFormat }: Props) {
+type Row = {
+  href: string;
+  icon: React.ReactNode;
+  title: React.ReactNode;
+  detail: (string | null | undefined)[];
+  amount: { value: string; currency: CurrencyCode; tone: "in" | "out" | "moved" };
+  note?: { label?: string; value: string; currency: CurrencyCode };
+};
+
+function describe(item: Activity, { accounts, categories, accountId }: Props): Row {
+  const name = (id: string) => accounts.find((a) => a.id === id)?.name;
+
+  if (isTransfer(item)) {
+    const arriving = accountId === item.toAccountId;
+    const leaving = accountId === item.fromAccountId;
+    const fee = item.feeAmount
+      ? { label: "Fee", value: item.feeAmount, currency: item.currency }
+      : undefined;
+    const exchanged = item.currency !== item.receivedCurrency;
+    return {
+      href: `/transactions/transfer/${item.id}`,
+      icon: <ArrowLeftRight aria-hidden className="size-5 text-primary" />,
+      title: `${name(item.fromAccountId)} → ${name(item.toAccountId)}`,
+      detail: ["Transfer", item.notes],
+      amount: arriving
+        ? { value: item.receivedAmount, currency: item.receivedCurrency, tone: "in" }
+        : { value: item.amount, currency: item.currency, tone: leaving ? "out" : "moved" },
+      // The fee leaves the sending account, so it is not shown on the receiving one.
+      note: arriving
+        ? undefined
+        : (fee ??
+          (exchanged
+            ? { value: item.receivedAmount, currency: item.receivedCurrency }
+            : undefined)),
+    };
+  }
+
+  const category = categories.find((c) => c.id === item.categoryId);
+  return {
+    href: `/transactions/${item.id}`,
+    icon: category && <CategoryGlyph icon={category.icon} color={category.color} />,
+    title: item.payee ?? category?.name,
+    detail: [
+      item.payee ? category?.name : null,
+      name(item.accountId),
+      item.refund ? "Refund" : null,
+    ],
+    amount: {
+      value: item.amount,
+      currency: item.currency,
+      tone: item.type === "income" || item.refund ? "in" : "out",
+    },
+    note:
+      item.originalAmount && item.originalCurrency
+        ? { value: item.originalAmount, currency: item.originalCurrency }
+        : undefined,
+  };
+}
+
+export function TransactionRows(props: Props) {
+  const { numberFormat } = props;
   return (
     <ul className="divide-y divide-border">
-      {transactions.map((t) => {
-        const category = categories.find((c) => c.id === t.categoryId);
-        const incoming = t.type === "income" || t.refund;
-        const detail = [
-          t.payee ? category?.name : null,
-          accounts.find((a) => a.id === t.accountId)?.name,
-          t.refund ? "Refund" : null,
-        ];
+      {props.transactions.map((item) => {
+        const { href, icon, title, detail, amount, note } = describe(item, props);
         return (
-          <li key={t.id}>
+          <li key={item.id}>
             <Link
-              href={`/transactions/${t.id}`}
+              href={href}
               className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/60 sm:px-5"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                {category && <CategoryGlyph icon={category.icon} color={category.color} />}
+                {icon}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium break-words">
-                  {t.payee ?? category?.name}
-                </span>
+                <span className="block text-sm font-medium break-words">{title}</span>
                 <span className="block text-xs break-words text-muted-foreground">
                   {detail.filter(Boolean).join(" · ")}
                 </span>
               </span>
               <span className="max-w-[55%] text-right text-sm font-semibold">
-                <span className={incoming ? "text-income" : undefined}>
-                  {incoming && "+"}
+                <span className={amount.tone === "in" ? "text-income" : undefined}>
+                  {amount.tone === "in" && "+"}
                   <Money
-                    value={incoming ? t.amount : `-${t.amount}`}
-                    currency={t.currency}
+                    value={amount.tone === "out" ? `-${amount.value}` : amount.value}
+                    currency={amount.currency}
                     numberFormat={numberFormat}
                   />
                 </span>
-                {t.originalCurrency && t.originalAmount && (
+                {note && (
                   <span className="block text-xs font-normal text-muted-foreground">
+                    {note.label && `${note.label} `}
                     <Money
-                      value={t.originalAmount}
-                      currency={t.originalCurrency}
+                      value={note.value}
+                      currency={note.currency}
                       numberFormat={numberFormat}
                     />
                   </span>
