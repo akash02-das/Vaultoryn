@@ -77,6 +77,7 @@ describe("dashboard figures", () => {
       month: thisMonth,
       income: "5000.00",
       expense: "1300.00",
+      savingsRate: 74,
     });
     expect(report.otherCurrencies).toEqual(["USD"]);
     // Largest first, with the subcategory counted in its parent.

@@ -15,11 +15,16 @@ async function tryIt(page: Page, method: string, url: string, body?: object, id?
   await block.locator(".opblock-summary-control").click();
   if (id) await block.locator('tr[data-param-name="id"] input').fill(id);
   if (body) await block.locator("textarea.body-param__text").fill(JSON.stringify(body));
+  // The reply itself: a panel used before still shows its old status for a moment.
+  const path = id ? url.replace("{id}", id) : url;
+  const replied = page.waitForResponse(
+    (r) => r.request().method() === method && new URL(r.url()).pathname === path,
+  );
   await block.getByRole("button", { name: "Execute" }).click();
-  const status = block.locator(".live-responses-table tbody .response-col_status");
+  const code = (await replied).status();
   // Swagger UI redraws slowly with this many endpoints, well after the reply has arrived.
-  await expect(status).toBeVisible({ timeout: 20_000 });
-  const code = Number((await status.innerText()).trim().split(/\s/)[0]);
+  const status = block.locator(".live-responses-table tbody .response-col_status");
+  await expect(status).toContainText(String(code), { timeout: 20_000 });
   await block.locator(".opblock-summary-control").click();
   return code;
 }
@@ -100,6 +105,7 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "POST", `${transaction}/restore`, undefined, transactionId)).toBe(200);
   expect(await tryIt(page, "DELETE", transaction, undefined, transactionId)).toBe(204);
   expect(await tryIt(page, "GET", "/api/v1/reports/overview")).toBe(200);
+  expect(await tryIt(page, "GET", "/api/v1/reports/period")).toBe(200);
 
   const second = await page.request.post("/api/v1/accounts", {
     headers: { origin: "http://localhost:3100" },
