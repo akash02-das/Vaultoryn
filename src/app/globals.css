@@ -164,3 +164,12 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Privacy mode: amounts are unreadable over a shoulder. Chart scales are removed outright. */
+[data-private] .amount {
+  filter: blur(0.4em);
+  user-select: none;
+}
+[data-private] .recharts-yAxis-tick-labels {
+  visibility: hidden;
+}

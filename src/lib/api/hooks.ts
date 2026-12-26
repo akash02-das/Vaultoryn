@@ -6,7 +6,7 @@ import type { listAccounts, summarizeAccounts } from "@/modules/accounts/service
 import type { getBudgets } from "@/modules/budgets/service";
 import type { listCategories } from "@/modules/categories/service";
 import type { listOwnRates, listRates } from "@/modules/rates/service";
-import type { getOverview } from "@/modules/reports/service";
+import type { getOverview, getPeriodReport } from "@/modules/reports/service";
 import type { listTransactions } from "@/modules/transactions/service";
 import type { listTransfers } from "@/modules/transactions/transfers";
 import { apiRequest } from "./client";
@@ -26,6 +26,8 @@ export type OwnRate = Awaited<ReturnType<typeof listOwnRates>>[number];
 
 export type Budgets = Awaited<ReturnType<typeof getBudgets>>;
 export type Budget = Budgets["budgets"][number];
+
+export type Report = Awaited<ReturnType<typeof getPeriodReport>>;
 
 export class RequestError extends Error {
   constructor(
@@ -90,6 +92,13 @@ export const useOwnRates = () =>
 
 export const useBudgets = (month?: string) =>
   useGet<Budgets>(month ? `/api/v1/budgets?month=${month}` : "/api/v1/budgets");
+
+export const useReport = (from?: string, to?: string) => {
+  const query = new URLSearchParams();
+  if (from) query.set("from", from);
+  if (to) query.set("to", to);
+  return useGet<Report>(`/api/v1/reports/period?${query}`);
+};
 
 type Change = {
   method: "POST" | "PUT" | "PATCH" | "DELETE";

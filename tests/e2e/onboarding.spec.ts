@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { emailedLink, newClient, register } from "./helpers";
+import { expect } from "@playwright/test";
+import { emailedLink, newClient, register, test } from "./helpers";
 
 test("two people get separate vaults", async ({ browser }) => {
   const rahim = await newClient(browser);

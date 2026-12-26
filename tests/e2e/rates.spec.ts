@@ -1,6 +1,6 @@
 /** Downloads are off in these tests, so converting relies on rates set by hand. */
-import { expect, test, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register } from "./helpers";
+import { expect, type Page } from "@playwright/test";
+import { createVault, expectSound, newClient, register, test } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");

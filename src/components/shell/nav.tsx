@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, Landmark, LayoutDashboard, Settings, Target } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChartColumn,
+  Landmark,
+  LayoutDashboard,
+  Settings,
+  Target,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,7 +16,9 @@ const items = [
   { label: "Transactions", href: "/transactions", icon: ArrowLeftRight },
   { label: "Accounts", href: "/accounts", icon: Landmark },
   { label: "Budgets", href: "/budgets", icon: Target },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Reports", href: "/reports", icon: ChartColumn },
+  // On a phone the bar is full, so this one is in the header instead.
+  { label: "Settings", href: "/settings", icon: Settings, wideOnly: true },
 ];
 
 export function Nav() {
@@ -17,8 +26,8 @@ export function Nav() {
   return (
     <nav aria-label="Main">
       <ul className="flex justify-around md:block md:space-y-1">
-        {items.map(({ label, href, icon: Icon }) => (
-          <li key={label} title={label}>
+        {items.map(({ label, href, icon: Icon, wideOnly }) => (
+          <li key={label} title={label} className={wideOnly ? "hidden md:block" : undefined}>
             <Link
               href={href}
               aria-current={pathname.startsWith(href) ? "page" : undefined}

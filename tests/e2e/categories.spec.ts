@@ -1,5 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register } from "./helpers";
+import { expect, type Browser, type Page } from "@playwright/test";
+import { createVault, expectSound, newClient, register, test } from "./helpers";
 
 async function freshUser(
   browser: Browser,

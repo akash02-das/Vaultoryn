@@ -39,7 +39,7 @@ function Tip({ title, rows }: { title: string; rows: [string, string, string][] 
             <span aria-hidden className="size-2 rounded-full" style={{ background: color }} />
             {label}
           </span>
-          <span className="font-medium tabular-nums">{value}</span>
+          <span className="amount font-medium tabular-nums">{value}</span>
         </p>
       ))}
     </div>
@@ -66,7 +66,8 @@ function DataTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
             {rows.map((row) => (
               <tr key={row[0]} className="border-t border-border">
                 {row.map((cell, index) => (
-                  <td key={index} className="py-1 pr-3 last:pr-0">
+                  // The first column says when; the rest are money.
+                  <td key={index} className={`py-1 pr-3 last:pr-0 ${index ? "amount" : ""}`}>
                     {cell}
                   </td>
                 ))}
@@ -85,14 +86,26 @@ const SERIES = {
 };
 
 export function CashFlowChart({
-  months,
+  points,
+  granularity,
   ...money
-}: Money & { months: { month: string; income: string; expense: string }[] }) {
-  const data = months.map((m) => ({
-    ...m,
-    in: Number(m.income),
-    out: Number(m.expense),
+}: Money & {
+  points: { date: string; income: string; expense: string }[];
+  granularity: "day" | "month";
+}) {
+  const data = points.map((p) => ({
+    ...p,
+    in: Number(p.income),
+    out: Number(p.expense),
   }));
+  // A range of more than a year needs the year as well as the month.
+  const years = new Set(points.map((p) => p.date.slice(0, 4))).size > 1;
+  const tick = (date: string) =>
+    granularity === "day"
+      ? formatDay(date)
+      : `${formatMonth(date.slice(0, 7))}${years ? ` ${date.slice(2, 4)}` : ""}`;
+  const title = (date: string) =>
+    granularity === "day" ? formatDate(date) : formatMonth(date.slice(0, 7), true);
   return (
     <>
       <ul aria-label="Legend" className="flex gap-4 text-xs text-muted-foreground">
@@ -110,12 +123,7 @@ export function CashFlowChart({
       <ChartContainer config={SERIES} className="aspect-auto h-60 w-full">
         <BarChart data={data} barGap={2} margin={{ left: 0, right: 0 }}>
           <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="month"
-            tickFormatter={(month: string) => formatMonth(month)}
-            tickLine={false}
-            axisLine={false}
-          />
+          <XAxis dataKey="date" tickFormatter={tick} tickLine={false} axisLine={false} />
           <YAxis
             width={44}
             tickFormatter={(v: number) => short(v, money.numberFormat)}
@@ -127,7 +135,7 @@ export function CashFlowChart({
               const row = active ? (payload?.[0]?.payload as (typeof data)[number]) : undefined;
               return row ? (
                 <Tip
-                  title={formatMonth(row.month, true)}
+                  title={title(row.date)}
                   rows={[
                     ["Income", exact(row.income, money), SERIES.income.color],
                     ["Spending", exact(row.expense, money), SERIES.expense.color],
@@ -141,12 +149,8 @@ export function CashFlowChart({
         </BarChart>
       </ChartContainer>
       <DataTable
-        columns={["Month", "Income", "Spending"]}
-        rows={months.map((m) => [
-          formatMonth(m.month, true),
-          exact(m.income, money),
-          exact(m.expense, money),
-        ])}
+        columns={[granularity === "day" ? "Day" : "Month", "Income", "Spending"]}
+        rows={points.map((p) => [title(p.date), exact(p.income, money), exact(p.expense, money)])}
       />
     </>
   );

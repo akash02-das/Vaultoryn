@@ -206,6 +206,9 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
               <Icon aria-hidden className="size-4" />
             </dt>
             <dd className="font-display text-2xl font-semibold">{money(value)}</dd>
+            {label === "Left over" && now.savingsRate !== null && (
+              <dd className="text-xs text-muted-foreground">Savings rate: {now.savingsRate}%</dd>
+            )}
             {last !== undefined && (
               <dd className="text-xs text-muted-foreground">Last month: {money(last)}</dd>
             )}
@@ -227,10 +230,20 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
         <Panel
           title="Income and spending"
           description="The last six months"
+          action={
+            <Link href="/reports" className={more}>
+              Full report
+            </Link>
+          }
           className="lg:col-span-3"
         >
           {hasFlows ? (
-            <CashFlowChart months={months} currency={currency} numberFormat={numberFormat} />
+            <CashFlowChart
+              points={months.map((m) => ({ ...m, date: `${m.month}-01` }))}
+              granularity="month"
+              currency={currency}
+              numberFormat={numberFormat}
+            />
           ) : (
             <EmptyState
               icon={ChartColumn}

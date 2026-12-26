@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, pickDate, register } from "./helpers";
+import { expect, type Page } from "@playwright/test";
+import { createVault, expectSound, newClient, pickDate, register, test } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");

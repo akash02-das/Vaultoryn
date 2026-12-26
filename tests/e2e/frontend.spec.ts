@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { createVault, expectSound, newClient, register, signIn } from "./helpers";
+import { expect } from "@playwright/test";
+import { createVault, expectSound, newClient, register, signIn, test } from "./helpers";
 
 const sizes = {
   mobile: { width: 375, height: 740 },

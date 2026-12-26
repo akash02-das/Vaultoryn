@@ -11,7 +11,7 @@ export function Money(props: {
   const minor = fromDecimalString(props.value);
   return (
     <span
-      className={`tabular-nums break-all ${minor < 0n ? "text-expense" : ""} ${props.className ?? ""}`}
+      className={`amount tabular-nums break-all ${minor < 0n ? "text-expense" : ""} ${props.className ?? ""}`}
     >
       {formatMoney(minor, props.currency, { numberFormat: props.numberFormat })}
     </span>
