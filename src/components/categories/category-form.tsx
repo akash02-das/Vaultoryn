@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -78,64 +79,76 @@ export function CategoryForm(props: {
   });
 
   return (
-    <form method="post" onSubmit={submit} noValidate className="space-y-5">
-      {error && <Notice tone="error">{error}</Notice>}
-      <Input label="Category name" error={errors.name?.message} {...form.register("name")} />
-      <Select
-        label="Inside"
-        disabled={props.hasChildren}
-        hint={props.hasChildren ? "It has subcategories, so it stays at the top level" : undefined}
-        error={errors.parentId?.message}
-        // `disabled` on the element only: React Hook Form would otherwise drop the value.
-        {...form.register("parentId")}
-      >
-        <option value="">Nothing (top level)</option>
-        {props.parents.map((parent) => (
-          <option key={parent.id} value={parent.id}>
-            {parent.name}
-          </option>
-        ))}
-      </Select>
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Icon</legend>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORY_ICONS.map((value) => {
-            const Icon = ICONS[value];
-            return (
-              <label key={value} title={words(value)} className={choice}>
-                <input type="radio" value={value} className="sr-only" {...form.register("icon")} />
-                <Icon aria-hidden className="size-5" />
-                <span className="sr-only">{words(value)}</span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Colour</legend>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORY_COLORS.map((value) => (
-            <label key={value} title={value} className={`group ${choice}`}>
-              <input type="radio" value={value} className="sr-only" {...form.register("color")} />
-              <span
-                className={`flex size-6 items-center justify-center rounded-full ${COLOR_CLASSES[value].fill}`}
-              >
-                {/* The tick marks the choice without relying on colour. */}
-                <Check aria-hidden className="hidden size-4 text-surface group-has-checked:block" />
-              </span>
-              <span className="sr-only">{value}</span>
-            </label>
+    <form method="post" onSubmit={submit} noValidate>
+      <ReadyFieldset className="space-y-5">
+        {error && <Notice tone="error">{error}</Notice>}
+        <Input label="Category name" error={errors.name?.message} {...form.register("name")} />
+        <Select
+          label="Inside"
+          disabled={props.hasChildren}
+          hint={
+            props.hasChildren ? "It has subcategories, so it stays at the top level" : undefined
+          }
+          error={errors.parentId?.message}
+          // `disabled` on the element only: React Hook Form would otherwise drop the value.
+          {...form.register("parentId")}
+        >
+          <option value="">Nothing (top level)</option>
+          {props.parents.map((parent) => (
+            <option key={parent.id} value={parent.id}>
+              {parent.name}
+            </option>
           ))}
+        </Select>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Icon</legend>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORY_ICONS.map((value) => {
+              const Icon = ICONS[value];
+              return (
+                <label key={value} title={words(value)} className={choice}>
+                  <input
+                    type="radio"
+                    value={value}
+                    className="sr-only"
+                    {...form.register("icon")}
+                  />
+                  <Icon aria-hidden className="size-5" />
+                  <span className="sr-only">{words(value)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Colour</legend>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORY_COLORS.map((value) => (
+              <label key={value} title={value} className={`group ${choice}`}>
+                <input type="radio" value={value} className="sr-only" {...form.register("color")} />
+                <span
+                  className={`flex size-6 items-center justify-center rounded-full ${COLOR_CLASSES[value].fill}`}
+                >
+                  {/* The tick marks the choice without relying on colour. */}
+                  <Check
+                    aria-hidden
+                    className="hidden size-4 text-surface group-has-checked:block"
+                  />
+                </span>
+                <span className="sr-only">{value}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="flex justify-end gap-2">
+          <Link href={list} className={buttonClass("secondary")}>
+            Cancel
+          </Link>
+          <Button type="submit" disabled={isSubmitting}>
+            {props.categoryId ? "Save changes" : "Add category"}
+          </Button>
         </div>
-      </fieldset>
-      <div className="flex justify-end gap-2">
-        <Link href={list} className={buttonClass("secondary")}>
-          Cancel
-        </Link>
-        <Button type="submit" disabled={isSubmitting}>
-          {props.categoryId ? "Save changes" : "Add category"}
-        </Button>
-      </div>
+      </ReadyFieldset>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import type { listAccounts, summarizeAccounts } from "@/modules/accounts/service";
 import type { listCategories } from "@/modules/categories/service";
@@ -23,17 +23,23 @@ export class RequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly fields?: Record<string, string>,
   ) {
     super(message);
   }
 }
 
-function useGet<T, R = T>(path: `/api/v1/${string}`, select?: (data: T) => R) {
+function useGet<T, R = T>(
+  path: `/api/v1/${string}`,
+  select?: (data: T) => R,
+  keepPrevious = false,
+) {
   return useQuery({
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
     queryKey: [path],
     queryFn: async () => {
       const result = await apiRequest<T>("GET", path);
-      if (!result.ok) throw new RequestError(result.status, result.message);
+      if (!result.ok) throw new RequestError(result.status, result.message, result.fields);
       return result.data;
     },
     select,
@@ -49,40 +55,23 @@ export const useCategories = () =>
     (data: { categories: Category[] }) => data.categories,
   );
 
-type ActivityFilter = { limit: number; deleted?: boolean; accountId?: string };
+export type ActivityPage = { items: Activity[]; page: number; pageSize: number; total: number };
+export type Payee = { payee: string; categoryId: string | null; accountId: string | null };
 
-function search({ limit, deleted, accountId }: ActivityFilter) {
-  const query = new URLSearchParams({ limit: String(limit) });
-  if (deleted) query.set("deleted", "true");
-  if (accountId) query.set("accountId", accountId);
-  return query;
+/** A page of the combined list. The last one stays on screen while the next loads. */
+export const useActivityPage = (query: URLSearchParams) =>
+  useGet<ActivityPage>(`/api/v1/activity?${query}`, undefined, true);
+
+/** The latest few items, for panels that are not paged. */
+export function useActivity(filter: { limit: number; deleted?: boolean; accountId?: string }) {
+  const query = new URLSearchParams({ pageSize: String(filter.limit) });
+  if (filter.deleted) query.set("deleted", "true");
+  if (filter.accountId) query.set("accountId", filter.accountId);
+  return useGet(`/api/v1/activity?${query}`, (data: ActivityPage) => data.items);
 }
 
-const newestFirst = (a: Activity, b: Activity) =>
-  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
-
-/**
- * The latest income, expenses and transfers together. Taking the newest `limit` of each and
- * then of the two combined gives the same rows as one combined list would.
- */
-export function useActivity(filter: ActivityFilter) {
-  const transactions = useGet(
-    `/api/v1/transactions?${search(filter)}`,
-    (data: { transactions: Transaction[] }) => data.transactions,
-  );
-  const transfers = useGet(
-    `/api/v1/transfers?${search(filter)}`,
-    (data: { transfers: Transfer[] }) => data.transfers,
-  );
-  return {
-    data:
-      transactions.data && transfers.data
-        ? [...transactions.data, ...transfers.data].sort(newestFirst).slice(0, filter.limit)
-        : undefined,
-    isError: transactions.isError || transfers.isError,
-    refetch: () => Promise.all([transactions.refetch(), transfers.refetch()]),
-  };
-}
+export const usePayees = () =>
+  useGet("/api/v1/payees?limit=100", (data: { payees: Payee[] }) => data.payees);
 
 export const useSummary = () => useGet<Summary>("/api/v1/accounts/summary");
 export const useOverview = () => useGet<Overview>("/api/v1/reports/overview");

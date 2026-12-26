@@ -15,6 +15,13 @@ type Props = {
   numberFormat: NumberFormat;
   /** On an account's own page, transfers show as money in or out of it. */
   accountId?: string;
+  /** For lists that are not grouped by day. */
+  showDate?: boolean;
+  /** Present while choosing several: rows become checkboxes instead of links. */
+  selection?: {
+    selected: Activity[];
+    toggle: (item: Activity) => void;
+  };
 };
 
 type Row = {
@@ -77,47 +84,65 @@ function describe(item: Activity, { accounts, categories, accountId }: Props): R
 }
 
 export function TransactionRows(props: Props) {
-  const { numberFormat } = props;
+  const { numberFormat, selection, showDate } = props;
+  // One category change covers expenses or income, never both, and transfers have none.
+  const chosen = selection?.selected[0];
+  const chosenType = chosen && !isTransfer(chosen) ? chosen.type : undefined;
   return (
     <ul className="divide-y divide-border">
       {props.transactions.map((item) => {
         const { href, icon, title, detail, amount, note } = describe(item, props);
+        const selectable =
+          !isTransfer(item) && (chosenType === undefined || item.type === chosenType);
+        const row =
+          "flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/60 sm:px-5";
+        const content = (
+          <>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+              {icon}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium break-words">{title}</span>
+              <span className="block text-xs break-words text-muted-foreground">
+                {[showDate && formatDate(item.date), ...detail].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <span className="max-w-[55%] text-right text-sm font-semibold">
+              <span className={amount.tone === "in" ? "text-income" : undefined}>
+                {amount.tone === "in" && "+"}
+                <Money
+                  value={amount.tone === "out" ? `-${amount.value}` : amount.value}
+                  currency={amount.currency}
+                  numberFormat={numberFormat}
+                />
+              </span>
+              {note && (
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {note.label && `${note.label} `}
+                  <Money value={note.value} currency={note.currency} numberFormat={numberFormat} />
+                </span>
+              )}
+            </span>
+          </>
+        );
         return (
           <li key={item.id}>
-            <Link
-              href={href}
-              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/60 sm:px-5"
-            >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                {icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium break-words">{title}</span>
-                <span className="block text-xs break-words text-muted-foreground">
-                  {detail.filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              <span className="max-w-[55%] text-right text-sm font-semibold">
-                <span className={amount.tone === "in" ? "text-income" : undefined}>
-                  {amount.tone === "in" && "+"}
-                  <Money
-                    value={amount.tone === "out" ? `-${amount.value}` : amount.value}
-                    currency={amount.currency}
-                    numberFormat={numberFormat}
-                  />
-                </span>
-                {note && (
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    {note.label && `${note.label} `}
-                    <Money
-                      value={note.value}
-                      currency={note.currency}
-                      numberFormat={numberFormat}
-                    />
-                  </span>
-                )}
-              </span>
-            </Link>
+            {selection ? (
+              <label className={`${row} ${selectable ? "cursor-pointer" : "opacity-50"}`}>
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-primary"
+                  disabled={!selectable}
+                  checked={selection.selected.some((s) => s.id === item.id)}
+                  onChange={() => selection.toggle(item)}
+                />
+                {content}
+              </label>
+            ) : (
+              <Link href={href} className={row}>
+                {content}
+              </Link>
+            )}
           </li>
         );
       })}

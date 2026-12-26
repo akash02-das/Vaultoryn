@@ -140,6 +140,21 @@ test("pay a card, exchange currency, and keep the newest first", async ({ browse
   await expect(rows.nth(2)).toContainText("City Bank → Visa");
 });
 
+test("nothing can be chosen before the page is ready to keep it", async ({ browser }) => {
+  const { page, ids } = await freshUser(browser, "tf-slow@example.test");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/transactions/new?type=transfer", { waitUntil: "commit" });
+  await expect(page.getByLabel("From")).toBeDisabled();
+  release();
+  await page.getByLabel("From").selectOption(ids.bank!);
+  await expect(page.getByLabel("Amount (BDT)")).toBeVisible();
+});
+
 const sizes = {
   mobile: { width: 375, height: 740 },
   tablet: { width: 820, height: 1000 },

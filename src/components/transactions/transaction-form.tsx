@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -170,95 +171,97 @@ export function TransactionForm(props: {
   });
 
   return (
-    <form method="post" onSubmit={submit} noValidate className="space-y-4">
-      {error && <Notice tone="error">{error}</Notice>}
-      <Input
-        label={currency ? `Amount (${currency})` : "Amount"}
-        inputMode="decimal"
-        placeholder="0"
-        autoComplete="off"
-        error={errors.amount?.message}
-        {...form.register("amount")}
-      />
-      <Select
-        label="Account"
-        error={errors.accountId?.message}
-        {...form.register("accountId", { onChange: (e) => accountChanged(e.target.value) })}
-      >
-        <option value="" disabled>
-          Choose an account
-        </option>
-        {props.accounts.map((account) => (
-          <option key={account.id} value={account.id}>
-            {account.label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        // Remounted with the type, so the list never shows a choice from the other kind.
-        key={type}
-        label="Category"
-        error={errors.categoryId?.message}
-        {...form.register("categoryId")}
-      >
-        <option value="" disabled>
-          {categories.length ? "Choose a category" : `No ${type} categories yet`}
-        </option>
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.label}
-          </option>
-        ))}
-      </Select>
-      <DatePicker
-        label="Date"
-        max={props.today}
-        value={date}
-        error={errors.date?.message}
-        onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
-      />
-      <Input
-        label={type === "income" ? "From (optional)" : "Paid to (optional)"}
-        error={errors.payee?.message}
-        {...form.register("payee")}
-      />
-      <Input label="Notes (optional)" error={errors.notes?.message} {...form.register("notes")} />
-      {type === "expense" && (
-        <label className="flex items-center gap-3 text-sm">
-          <input type="checkbox" className="size-4 accent-primary" {...form.register("refund")} />
-          This is a refund (money coming back)
-        </label>
-      )}
-      <Select
-        label="Charged in another currency?"
-        error={errors.originalCurrency?.message}
-        {...form.register("originalCurrency")}
-      >
-        <option value="">No</option>
-        {CURRENCY_CODES.filter((code) => code !== currency).map((code) => (
-          <option key={code} value={code}>
-            {code}: {CURRENCIES[code].name}
-          </option>
-        ))}
-      </Select>
-      {originalCurrency && (
+    <form method="post" onSubmit={submit} noValidate>
+      <ReadyFieldset className="space-y-4">
+        {error && <Notice tone="error">{error}</Notice>}
         <Input
-          label={`Charged amount (${originalCurrency})`}
+          label={currency ? `Amount (${currency})` : "Amount"}
           inputMode="decimal"
+          placeholder="0"
           autoComplete="off"
-          hint={`The amount above is what left your account${currency ? ` in ${currency}` : ""}`}
-          error={errors.originalAmount?.message}
-          {...form.register("originalAmount")}
+          error={errors.amount?.message}
+          {...form.register("amount")}
         />
-      )}
-      <div className="flex justify-end gap-2">
-        <Link href="/transactions" className={buttonClass("secondary")}>
-          Cancel
-        </Link>
-        <Button type="submit" disabled={isSubmitting || saved}>
-          {editing ? "Save changes" : "Save"}
-        </Button>
-      </div>
+        <Select
+          label="Account"
+          error={errors.accountId?.message}
+          {...form.register("accountId", { onChange: (e) => accountChanged(e.target.value) })}
+        >
+          <option value="" disabled>
+            Choose an account
+          </option>
+          {props.accounts.map((account) => (
+            <option key={account.id} value={account.id}>
+              {account.label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          // Remounted with the type, so the list never shows a choice from the other kind.
+          key={type}
+          label="Category"
+          error={errors.categoryId?.message}
+          {...form.register("categoryId")}
+        >
+          <option value="" disabled>
+            {categories.length ? "Choose a category" : `No ${type} categories yet`}
+          </option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.label}
+            </option>
+          ))}
+        </Select>
+        <DatePicker
+          label="Date"
+          max={props.today}
+          value={date}
+          error={errors.date?.message}
+          onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
+        />
+        <Input
+          label={type === "income" ? "From (optional)" : "Paid to (optional)"}
+          error={errors.payee?.message}
+          {...form.register("payee")}
+        />
+        <Input label="Notes (optional)" error={errors.notes?.message} {...form.register("notes")} />
+        {type === "expense" && (
+          <label className="flex items-center gap-3 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" {...form.register("refund")} />
+            This is a refund (money coming back)
+          </label>
+        )}
+        <Select
+          label="Charged in another currency?"
+          error={errors.originalCurrency?.message}
+          {...form.register("originalCurrency")}
+        >
+          <option value="">No</option>
+          {CURRENCY_CODES.filter((code) => code !== currency).map((code) => (
+            <option key={code} value={code}>
+              {code}: {CURRENCIES[code].name}
+            </option>
+          ))}
+        </Select>
+        {originalCurrency && (
+          <Input
+            label={`Charged amount (${originalCurrency})`}
+            inputMode="decimal"
+            autoComplete="off"
+            hint={`The amount above is what left your account${currency ? ` in ${currency}` : ""}`}
+            error={errors.originalAmount?.message}
+            {...form.register("originalAmount")}
+          />
+        )}
+        <div className="flex justify-end gap-2">
+          <Link href="/transactions" className={buttonClass("secondary")}>
+            Cancel
+          </Link>
+          <Button type="submit" disabled={isSubmitting || saved}>
+            {editing ? "Save changes" : "Save"}
+          </Button>
+        </div>
+      </ReadyFieldset>
     </form>
   );
 }

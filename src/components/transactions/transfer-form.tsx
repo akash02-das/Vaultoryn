@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -176,68 +177,70 @@ export function TransferForm(props: {
   };
 
   return (
-    <form method="post" onSubmit={submit} noValidate className="space-y-4">
-      {error && <Notice tone="error">{error}</Notice>}
-      {accountSelect("from")}
-      {accountSelect("to")}
-      <Input
-        label={from ? `Amount (${from})` : "Amount"}
-        inputMode="decimal"
-        placeholder="0"
-        autoComplete="off"
-        error={errors.amount?.message}
-        {...form.register("amount")}
-      />
-      {exchange && (
+    <form method="post" onSubmit={submit} noValidate>
+      <ReadyFieldset className="space-y-4">
+        {error && <Notice tone="error">{error}</Notice>}
+        {accountSelect("from")}
+        {accountSelect("to")}
         <Input
-          label={`Amount received (${to})`}
+          label={from ? `Amount (${from})` : "Amount"}
+          inputMode="decimal"
+          placeholder="0"
+          autoComplete="off"
+          error={errors.amount?.message}
+          {...form.register("amount")}
+        />
+        {exchange && (
+          <Input
+            label={`Amount received (${to})`}
+            inputMode="decimal"
+            autoComplete="off"
+            hint="What actually arrived, after the exchange"
+            error={errors.receivedAmount?.message}
+            {...form.register("receivedAmount")}
+          />
+        )}
+        <DatePicker
+          label="Date"
+          max={props.today}
+          value={date}
+          error={errors.date?.message}
+          onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
+        />
+        <Input
+          label="Fee (optional)"
           inputMode="decimal"
           autoComplete="off"
-          hint="What actually arrived, after the exchange"
-          error={errors.receivedAmount?.message}
-          {...form.register("receivedAmount")}
+          hint="Taken from the sending account, on top of the amount. Counts as spending."
+          error={errors.feeAmount?.message}
+          {...form.register("feeAmount")}
         />
-      )}
-      <DatePicker
-        label="Date"
-        max={props.today}
-        value={date}
-        error={errors.date?.message}
-        onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
-      />
-      <Input
-        label="Fee (optional)"
-        inputMode="decimal"
-        autoComplete="off"
-        hint="Taken from the sending account, on top of the amount. Counts as spending."
-        error={errors.feeAmount?.message}
-        {...form.register("feeAmount")}
-      />
-      {feeAmount.trim() && (
-        <Select
-          label="Fee category"
-          error={errors.feeCategoryId?.message}
-          {...form.register("feeCategoryId")}
-        >
-          <option value="" disabled>
-            Choose a category
-          </option>
-          {props.categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.label}
+        {feeAmount.trim() && (
+          <Select
+            label="Fee category"
+            error={errors.feeCategoryId?.message}
+            {...form.register("feeCategoryId")}
+          >
+            <option value="" disabled>
+              Choose a category
             </option>
-          ))}
-        </Select>
-      )}
-      <Input label="Notes (optional)" error={errors.notes?.message} {...form.register("notes")} />
-      <div className="flex justify-end gap-2">
-        <Link href="/transactions" className={buttonClass("secondary")}>
-          Cancel
-        </Link>
-        <Button type="submit" disabled={isSubmitting || saved}>
-          {editing ? "Save changes" : "Save"}
-        </Button>
-      </div>
+            {props.categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.label}
+              </option>
+            ))}
+          </Select>
+        )}
+        <Input label="Notes (optional)" error={errors.notes?.message} {...form.register("notes")} />
+        <div className="flex justify-end gap-2">
+          <Link href="/transactions" className={buttonClass("secondary")}>
+            Cancel
+          </Link>
+          <Button type="submit" disabled={isSubmitting || saved}>
+            {editing ? "Save changes" : "Save"}
+          </Button>
+        </div>
+      </ReadyFieldset>
     </form>
   );
 }

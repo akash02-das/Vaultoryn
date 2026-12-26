@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -97,69 +98,71 @@ export function AccountForm(props: {
   });
 
   return (
-    <form method="post" onSubmit={submit} noValidate className="space-y-4">
-      {error && <Notice tone="error">{error}</Notice>}
-      <Input label="Account name" error={errors.name?.message} {...form.register("name")} />
-      <Select label="Type" error={errors.type?.message} {...form.register("type")}>
-        <option value="" disabled>
-          Choose a type
-        </option>
-        {ACCOUNT_TYPES.map((value) => (
-          <option key={value} value={value}>
-            {ACCOUNT_TYPE_LABELS[value]}
+    <form method="post" onSubmit={submit} noValidate>
+      <ReadyFieldset className="space-y-4">
+        {error && <Notice tone="error">{error}</Notice>}
+        <Input label="Account name" error={errors.name?.message} {...form.register("name")} />
+        <Select label="Type" error={errors.type?.message} {...form.register("type")}>
+          <option value="" disabled>
+            Choose a type
           </option>
-        ))}
-      </Select>
-      <Select
-        label="Currency"
-        disabled={editing}
-        hint={editing ? "The currency of an account cannot be changed" : undefined}
-        {...form.register("currency")}
-      >
-        {CURRENCY_CODES.map((code) => (
-          <option key={code} value={code}>
-            {code}: {CURRENCIES[code].name}
-          </option>
-        ))}
-      </Select>
-      <Input
-        label={isDebtType(type) ? "Amount you owe" : "Opening balance"}
-        inputMode="decimal"
-        placeholder="0"
-        hint={
-          isDebtType(type)
-            ? "Use a minus sign if you have paid more than you owe"
-            : "Use a minus sign if the account is overdrawn"
-        }
-        error={errors.amount?.message}
-        {...form.register("amount")}
-      />
-      <DatePicker
-        label="As of date"
-        max={props.today}
-        value={openingDate}
-        error={errors.openingDate?.message}
-        onChange={(value) => form.setValue("openingDate", value, { shouldValidate: true })}
-      />
-      <label className="flex items-center gap-3 text-sm">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
-          {...form.register("includeInNetWorth")}
-        />
-        Include in net worth
-      </label>
-      <div className="flex justify-end gap-2">
-        <Link
-          href={editing ? `/accounts/${props.accountId}` : "/accounts"}
-          className={buttonClass("secondary")}
+          {ACCOUNT_TYPES.map((value) => (
+            <option key={value} value={value}>
+              {ACCOUNT_TYPE_LABELS[value]}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Currency"
+          disabled={editing}
+          hint={editing ? "The currency of an account cannot be changed" : undefined}
+          {...form.register("currency")}
         >
-          Cancel
-        </Link>
-        <Button type="submit" disabled={isSubmitting}>
-          {editing ? "Save changes" : "Add account"}
-        </Button>
-      </div>
+          {CURRENCY_CODES.map((code) => (
+            <option key={code} value={code}>
+              {code}: {CURRENCIES[code].name}
+            </option>
+          ))}
+        </Select>
+        <Input
+          label={isDebtType(type) ? "Amount you owe" : "Opening balance"}
+          inputMode="decimal"
+          placeholder="0"
+          hint={
+            isDebtType(type)
+              ? "Use a minus sign if you have paid more than you owe"
+              : "Use a minus sign if the account is overdrawn"
+          }
+          error={errors.amount?.message}
+          {...form.register("amount")}
+        />
+        <DatePicker
+          label="As of date"
+          max={props.today}
+          value={openingDate}
+          error={errors.openingDate?.message}
+          onChange={(value) => form.setValue("openingDate", value, { shouldValidate: true })}
+        />
+        <label className="flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            {...form.register("includeInNetWorth")}
+          />
+          Include in net worth
+        </label>
+        <div className="flex justify-end gap-2">
+          <Link
+            href={editing ? `/accounts/${props.accountId}` : "/accounts"}
+            className={buttonClass("secondary")}
+          >
+            Cancel
+          </Link>
+          <Button type="submit" disabled={isSubmitting}>
+            {editing ? "Save changes" : "Add account"}
+          </Button>
+        </div>
+      </ReadyFieldset>
     </form>
   );
 }

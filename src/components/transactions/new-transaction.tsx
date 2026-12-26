@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { TransactionForm, type AccountOption, type CategoryOption } from "./transaction-form";
 import { TransferForm } from "./transfer-form";
 
@@ -22,7 +23,7 @@ export function NewTransaction(props: {
 
   return (
     <div className="space-y-4">
-      <fieldset className="grid grid-cols-3 gap-2">
+      <ReadyFieldset className="grid grid-cols-3 gap-2">
         <legend className="sr-only">Type</legend>
         {TYPES.map((value) => (
           <label
@@ -40,7 +41,7 @@ export function NewTransaction(props: {
             {value}
           </label>
         ))}
-      </fieldset>
+      </ReadyFieldset>
       {type !== "transfer" ? (
         <TransactionForm
           type={type}
