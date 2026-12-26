@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete. Phase 2 (backend and screens) is built and awaiting sign-off. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: the income and expense API (3.1) is built; its screens are next. Edit, delete and restore were built with it, ahead of 3.3. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 

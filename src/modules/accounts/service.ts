@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "@/lib/db";
 import { accounts, entries, transactions, vaults } from "@/lib/db/schema";
@@ -9,6 +9,7 @@ import { DomainError } from "@/lib/errors";
 import type { CurrencyCode } from "@/lib/money/currencies";
 import { toDecimalString } from "@/lib/money/format";
 import { parseAmount } from "@/lib/money/parse";
+import { purgeDeleted } from "@/modules/transactions/purge";
 import { createAccountSchema, updateAccountSchema } from "./validation";
 
 const accountNotFound = () =>
@@ -49,6 +50,28 @@ async function assertNotFuture(tx: Tx, vaultId: string, date: string) {
   }
 }
 
+/** An opening balance already contains everything that happened before its date. */
+async function assertNothingBefore(tx: Tx, accountId: string, date: string) {
+  const [earlier] = await tx
+    .select({ date: transactions.date })
+    .from(entries)
+    .innerJoin(transactions, eq(transactions.id, entries.transactionId))
+    .where(
+      and(
+        eq(entries.accountId, accountId),
+        ne(transactions.type, "opening"),
+        isNull(transactions.deletedAt),
+        lt(transactions.date, date),
+      ),
+    )
+    .limit(1);
+  if (earlier) {
+    throw new DomainError("invalid", "VALIDATION_FAILED", "Check the highlighted fields", {
+      openingDate: "This account has transactions before that date",
+    });
+  }
+}
+
 /** Accounts with balance and opening entry, computed in one query. */
 async function readAccounts(tx: Tx, filter: { id?: string; includeArchived?: boolean }) {
   const rows = await tx
@@ -60,7 +83,7 @@ async function readAccounts(tx: Tx, filter: { id?: string; includeArchived?: boo
       includeInNetWorth: accounts.includeInNetWorth,
       archivedAt: accounts.archivedAt,
       // Sums are read as text: they can exceed what a JavaScript number holds exactly.
-      balance: sql<string>`coalesce(sum(${entries.amountMinor}), 0)::text`,
+      balance: sql<string>`coalesce(sum(${entries.amountMinor}) filter (where ${transactions.deletedAt} is null), 0)::text`,
       opening: sql<string>`coalesce(sum(${entries.amountMinor}) filter (where ${transactions.type} = 'opening'), 0)::text`,
       openingDate: sql<string>`(min(${transactions.date}) filter (where ${transactions.type} = 'opening'))::text`,
     })
@@ -163,6 +186,7 @@ export function updateAccount(
     const [opening] = await openingTransaction(tx, id);
     if (openingDate !== undefined) {
       await assertNotFuture(tx, vaultId, openingDate);
+      await assertNothingBefore(tx, id, openingDate);
       await tx
         .update(transactions)
         .set({ date: openingDate })
@@ -199,7 +223,13 @@ export function deleteAccount(userId: string, id: string) {
       .select({ id: entries.id })
       .from(entries)
       .innerJoin(transactions, eq(transactions.id, entries.transactionId))
-      .where(and(eq(entries.accountId, id), ne(transactions.type, "opening")))
+      .where(
+        and(
+          eq(entries.accountId, id),
+          ne(transactions.type, "opening"),
+          isNull(transactions.deletedAt),
+        ),
+      )
       .limit(1);
     if (used) {
       throw new DomainError(
@@ -208,6 +238,7 @@ export function deleteAccount(userId: string, id: string) {
         "This account has transactions. Archive it instead.",
       );
     }
+    await purgeDeleted(tx, { accountId: id });
     for (const opening of await openingTransaction(tx, id)) {
       await tx.delete(transactions).where(eq(transactions.id, opening.id));
     }

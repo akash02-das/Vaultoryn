@@ -88,7 +88,8 @@ export const deleteAccountContract = defineContract({
   path: "/api/v1/accounts/{id}",
   tag,
   summary: "Delete an account that was added by mistake",
-  description: "Only possible while the account has nothing but its opening balance.",
+  description:
+    "Only possible while the account has nothing but its opening balance. Deleted transactions on it are removed for good.",
   params,
   status: 204,
   errors: { ...notFound, 409: "`ACCOUNT_IN_USE`: archive it instead" },

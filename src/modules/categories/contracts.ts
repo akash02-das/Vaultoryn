@@ -95,7 +95,11 @@ export const deleteCategoryContract = defineContract({
   summary: "Delete a category that was added by mistake",
   params,
   status: 204,
-  errors: { ...notFound, 409: "`CATEGORY_HAS_SUBCATEGORIES`: delete or move them first" },
+  description: "Also removes, for good, any deleted transactions that used it.",
+  errors: {
+    ...notFound,
+    409: "`CATEGORY_HAS_SUBCATEGORIES`, or `CATEGORY_IN_USE`: archive it instead",
+  },
 });
 
 export const archiveCategoryContract = defineContract({

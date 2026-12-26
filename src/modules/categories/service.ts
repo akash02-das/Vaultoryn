@@ -2,9 +2,10 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "@/lib/db";
 import { inVault } from "@/lib/db/in-vault";
-import { categories } from "@/lib/db/schema";
+import { categories, splits, transactions } from "@/lib/db/schema";
 import type { VaultContext } from "@/lib/db/tenant";
 import { DomainError } from "@/lib/errors";
+import { purgeDeleted } from "@/modules/transactions/purge";
 import { DEFAULT_CATEGORIES } from "./defaults";
 import type { CategoryKind } from "./types";
 import { createCategorySchema, orderCategoriesSchema, updateCategorySchema } from "./validation";
@@ -236,7 +237,20 @@ export function deleteCategory(userId: string, id: string) {
         "Delete or move its subcategories first",
       );
     }
-    // Phase 3 must also refuse when transactions use the category.
+    const [used] = await tx
+      .select({ id: splits.id })
+      .from(splits)
+      .innerJoin(transactions, eq(transactions.id, splits.transactionId))
+      .where(and(eq(splits.categoryId, id), isNull(transactions.deletedAt)))
+      .limit(1);
+    if (used) {
+      throw new DomainError(
+        "conflict",
+        "CATEGORY_IN_USE",
+        "Transactions use this category. Archive it instead.",
+      );
+    }
+    await purgeDeleted(tx, { categoryId: id });
     await tx.delete(categories).where(eq(categories.id, id));
   });
 }

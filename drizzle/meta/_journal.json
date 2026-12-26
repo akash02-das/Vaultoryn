@@ -43,6 +43,20 @@
       "when": 1798240497224,
       "tag": "0005_categories_security",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798244361052,
+      "tag": "0006_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798244363002,
+      "tag": "0007_transactions_security",
+      "breakpoints": true
     }
   ]
 }

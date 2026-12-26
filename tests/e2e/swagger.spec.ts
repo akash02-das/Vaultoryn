@@ -62,7 +62,6 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "PATCH", one, { openingBalance: "30" }, id)).toBe(200);
   expect(await tryIt(page, "POST", `${one}/archive`, undefined, id)).toBe(200);
   expect(await tryIt(page, "POST", `${one}/restore`, undefined, id)).toBe(200);
-  expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
   // The vault already has the defaults, among them "Food".
   expect(await tryIt(page, "POST", "/api/v1/categories/defaults")).toBe(200);
@@ -83,6 +82,21 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "POST", `${category}/archive`, undefined, categoryId)).toBe(200);
   expect(await tryIt(page, "POST", `${category}/restore`, undefined, categoryId)).toBe(200);
   expect(await tryIt(page, "DELETE", category, undefined, categoryId)).toBe(409);
+
+  const transactions = "/api/v1/transactions";
+  const spent = { type: "expense", accountId: id, categoryId: expenseIds[0], amount: "4.25" };
+  expect(await tryIt(page, "POST", transactions, spent)).toBe(201);
+  expect(await tryIt(page, "GET", transactions)).toBe(200);
+  const recorded = await (await page.request.get(transactions)).json();
+  const transactionId = recorded.transactions[0].id;
+  const transaction = `${transactions}/{id}`;
+  expect(await tryIt(page, "GET", transaction, undefined, transactionId)).toBe(200);
+  expect(await tryIt(page, "PATCH", transaction, { amount: "5" }, transactionId)).toBe(200);
+  expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(409);
+  expect(await tryIt(page, "DELETE", transaction, undefined, transactionId)).toBe(204);
+  expect(await tryIt(page, "POST", `${transaction}/restore`, undefined, transactionId)).toBe(200);
+  expect(await tryIt(page, "DELETE", transaction, undefined, transactionId)).toBe(204);
+  expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
   expect(errors).toEqual([]);
   expect(external).toEqual([]);

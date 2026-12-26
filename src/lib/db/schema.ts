@@ -217,12 +217,19 @@ export const transactions = pgTable(
       enum: ["income", "expense", "transfer", "opening", "adjustment"],
     }).notNull(),
     date: date("date", { mode: "string" }).notNull(),
+    payee: text("payee"),
+    notes: text("notes"),
+    /** Set by the client so that a repeated submission is recorded once. */
+    idempotencyKey: uuid("idempotency_key"),
+    /** Deleted transactions are kept for undo and do not count towards balances. */
+    deletedAt: time("deleted_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     unique("transactions_id_vault_key").on(t.id, t.vaultId),
     index("transactions_vault_date_idx").on(t.vaultId, t.date, t.id),
+    uniqueIndex("transactions_idempotency_idx").on(t.vaultId, t.idempotencyKey),
     check(
       "transactions_type_check",
       sql`${t.type} in ('income', 'expense', 'transfer', 'opening', 'adjustment')`,
@@ -240,10 +247,17 @@ export const entries = pgTable(
     accountId: uuid("account_id").notNull(),
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
     currency: text("currency").notNull(),
+    /** What was actually charged, when it differs from the account's currency. */
+    originalAmountMinor: bigint("original_amount_minor", { mode: "bigint" }),
+    originalCurrency: text("original_currency").references(() => currencies.code),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check(
+      "entries_original_pair_check",
+      sql`(${t.originalAmountMinor} is null) = (${t.originalCurrency} is null)`,
+    ),
     foreignKey({
       name: "entries_transaction_fk",
       columns: [t.transactionId, t.vaultId],
@@ -293,5 +307,35 @@ export const categories = pgTable(
       .where(sql`${t.archivedAt} is null`),
     check("categories_kind_check", sql`${t.kind} in ('income', 'expense')`),
     check("categories_not_own_parent_check", sql`${t.parentId} <> ${t.id}`),
+  ],
+);
+
+/** What the money was for. A balance comes from entries, spending from splits. */
+export const splits = pgTable(
+  "splits",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    transactionId: uuid("transaction_id").notNull(),
+    categoryId: uuid("category_id").notNull(),
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull(),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "splits_transaction_fk",
+      columns: [t.transactionId, t.vaultId],
+      foreignColumns: [transactions.id, transactions.vaultId],
+    }).onDelete("cascade"),
+    // Same vault and same kind: an expense cannot use an income category.
+    foreignKey({
+      name: "splits_category_fk",
+      columns: [t.categoryId, t.vaultId, t.kind],
+      foreignColumns: [categories.id, categories.vaultId, categories.kind],
+    }),
+    index("splits_transaction_idx").on(t.transactionId),
+    index("splits_category_idx").on(t.categoryId),
   ],
 );
