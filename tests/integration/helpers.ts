@@ -1,7 +1,9 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { user } from "@/lib/db/schema";
+import { withVault } from "@/lib/db/tenant";
+import { categories, user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { createVault } from "@/modules/vaults/service";
 
 export const ORIGIN = new URL(process.env.BETTER_AUTH_URL!).origin;
 export const PASSWORD = "correct horse battery";
@@ -38,3 +40,21 @@ export function request(
   if (payload !== undefined) headers.set("content-type", "application/json");
   return new Request(`${ORIGIN}${path}`, { method, headers, body: payload });
 }
+
+export type Person = { id: string; cookie: string };
+
+/** A signed-in user, with a vault unless told otherwise. */
+export async function person(email: string, vault = true): Promise<Person> {
+  const cookie = await signedInUser(email);
+  const [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+  if (vault) await createVault(row!.id, { name: email });
+  return { id: row!.id, cookie };
+}
+
+/** For tests that need to begin without the default categories. */
+export async function clearCategories(userId: string) {
+  await withVault(userId, (tx) => tx.delete(categories));
+}
+
+/** The second argument Next.js gives a `[id]` route. */
+export const ctx = (id: string) => ({ params: Promise.resolve({ id }) });

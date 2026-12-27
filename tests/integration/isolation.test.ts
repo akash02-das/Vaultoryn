@@ -98,6 +98,7 @@ describe("row-level security", () => {
     expect(rows.map((r) => r.name)).toEqual([
       "account",
       "currencies",
+      "exchange_rates",
       "rate_limit",
       "session",
       "user",

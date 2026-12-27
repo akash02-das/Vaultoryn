@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { userPreferences, vaultMembers, vaults } from "@/lib/db/schema";
 import { setVaultContext, withUser, withVault } from "@/lib/db/tenant";
+import { insertDefaultCategories } from "@/modules/categories/service";
 import {
   createVaultSchema,
   updatePreferencesSchema,
@@ -36,6 +37,7 @@ export async function createVault(userId: string, input: CreateVaultInput) {
       .insert(vaults)
       .values({ id: vaultId, name: data.name, baseCurrency: data.baseCurrency });
     await tx.insert(vaultMembers).values({ vaultId, userId, role: "owner" });
+    await insertDefaultCategories(tx, vaultId);
     await tx
       .insert(userPreferences)
       .values({ userId, numberFormat: data.numberFormat })

@@ -60,7 +60,7 @@ export function SignInForm({ linkFailed = false }: { linkFailed?: boolean }) {
       <Button type="submit" disabled={isSubmitting} className="w-full">
         Sign in
       </Button>
-      <p className="flex justify-between text-sm text-muted">
+      <p className="flex justify-between text-sm text-muted-foreground">
         <Link href="/forgot-password" className="underline">
           Forgot password?
         </Link>

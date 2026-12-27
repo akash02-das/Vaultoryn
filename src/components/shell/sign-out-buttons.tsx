@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -25,8 +26,20 @@ export function SignOutButton({ everywhere = false }: { everywhere?: boolean }) 
 
   return (
     <>
-      <Button variant={everywhere ? "secondary" : "ghost"} onClick={signOut}>
-        {everywhere ? "Sign out on all devices" : "Sign out"}
+      <Button
+        variant={everywhere ? "secondary" : "ghost"}
+        className={everywhere ? undefined : "px-3 sm:px-4"}
+        onClick={signOut}
+      >
+        {everywhere ? (
+          "Sign out on all devices"
+        ) : (
+          // An icon on a phone, where the header is crowded. The name stays for screen readers.
+          <>
+            <LogOut aria-hidden className="size-5 sm:hidden" />
+            <span className="sr-only sm:not-sr-only">Sign out</span>
+          </>
+        )}
       </Button>
       {failed && (
         <span role="alert" className="text-sm text-expense">

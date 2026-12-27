@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { emailedLink, newClient, register } from "./helpers";
+import { expect } from "@playwright/test";
+import { emailedLink, newClient, register, test } from "./helpers";
 
 test("two people get separate vaults", async ({ browser }) => {
   const rahim = await newClient(browser);
@@ -10,7 +10,7 @@ test("two people get separate vaults", async ({ browser }) => {
   await rahim.getByRole("button", { name: "Create vault" }).click();
   await expect(rahim).toHaveURL(/\/dashboard$/);
   await expect(rahim.getByText("Rahim's vault")).toBeVisible();
-  await expect(rahim.getByText("৳ 0.00")).toBeVisible();
+  await expect(rahim.getByText("৳ 0.00").first()).toBeVisible();
 
   const nimali = await newClient(browser);
   await register(nimali, "Nimali Perera", "nimali@example.test");

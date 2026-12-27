@@ -2,12 +2,30 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { DISABLED_AUTH_PATHS } from "@/lib/auth-paths";
 import { env } from "@/lib/env";
+import { accountContracts } from "@/modules/accounts/contracts";
+import { budgetContracts } from "@/modules/budgets/contracts";
+import { categoryContracts } from "@/modules/categories/contracts";
+import { rateContracts } from "@/modules/rates/contracts";
+import { reportContracts } from "@/modules/reports/contracts";
+import { activityContracts } from "@/modules/transactions/activity-contracts";
+import { transactionContracts } from "@/modules/transactions/contracts";
+import { transferContracts } from "@/modules/transactions/transfer-contracts";
 import { vaultContracts } from "@/modules/vaults/contracts";
 import { errorSchema } from "./errors";
 import type { Contract } from "./contract";
 
 /** Add each new module's contracts here. A test fails if a route is missing. */
-export const contracts: Contract[] = [...vaultContracts];
+export const contracts: Contract[] = [
+  ...vaultContracts,
+  ...accountContracts,
+  ...categoryContracts,
+  ...transactionContracts,
+  ...transferContracts,
+  ...activityContracts,
+  ...reportContracts,
+  ...rateContracts,
+  ...budgetContracts,
+];
 
 // Technical redirects with nothing to try by hand.
 const HIDDEN_AUTH_PATHS = ["/callback/{id}", "/ok", "/error"];
@@ -26,16 +44,31 @@ function operation(contract: Contract) {
     ...(contract.method !== "get" && {
       403: "`BAD_ORIGIN`: the request did not come from this site",
     }),
+    ...((contract.body || contract.query) && { 422: "`VALIDATION_FAILED`: see `fields`" }),
     ...(contract.body && {
       400: "`INVALID_JSON`",
       413: "`PAYLOAD_TOO_LARGE`",
       415: "`UNSUPPORTED_MEDIA_TYPE`",
-      422: "`VALIDATION_FAILED`: see `fields`",
     }),
     500: "`INTERNAL`",
     ...contract.errors,
   };
+  const parameters = (["path", "query"] as const).flatMap((location) => {
+    const schema = location === "path" ? contract.params : contract.query;
+    if (!schema) return [];
+    const { properties = {}, required = [] } = jsonSchema(schema, "input") as {
+      properties?: Record<string, object>;
+      required?: string[];
+    };
+    return Object.entries(properties).map(([name, property]) => ({
+      name,
+      in: location,
+      required: location === "path" || required.includes(name),
+      schema: property,
+    }));
+  });
   return {
+    ...(parameters.length > 0 && { parameters }),
     tags: [contract.tag],
     summary: contract.summary,
     description: contract.description,
@@ -46,7 +79,7 @@ function operation(contract: Contract) {
     responses: {
       [contract.status ?? 200]: {
         description: "Success",
-        content: json(jsonSchema(contract.response, "output")),
+        ...(contract.response && { content: json(jsonSchema(contract.response, "output")) }),
       },
       ...Object.fromEntries(
         Object.entries(errors)

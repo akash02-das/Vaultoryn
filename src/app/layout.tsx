@@ -19,7 +19,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${inter.variable} ${sora.variable} ${bengali.variable}`}
     >
-      <body className="min-h-dvh font-sans antialiased">
+      {/* Extensions such as ColorZilla add attributes to <body> before React loads. This
+          silences only this element's own attributes, not mismatches inside it. */}
+      <body suppressHydrationWarning className="min-h-dvh font-sans antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

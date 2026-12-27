@@ -62,7 +62,7 @@ export function SignUpForm() {
       <Button type="submit" disabled={isSubmitting} className="w-full">
         Create account
       </Button>
-      <p className="text-center text-sm text-muted">
+      <p className="text-center text-sm text-muted-foreground">
         Already registered?{" "}
         <Link href="/sign-in" className="text-primary underline">
           Sign in

@@ -3,6 +3,8 @@ import {
   bigint,
   boolean,
   check,
+  date,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -10,9 +12,13 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
+  numeric,
 } from "drizzle-orm/pg-core";
+import { ACCOUNT_TYPES } from "../../modules/accounts/types";
+import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_KINDS } from "../../modules/categories/types";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time("created_at").notNull().defaultNow();
@@ -161,5 +167,263 @@ export const userPreferences = pgTable(
       "user_preferences_format_check",
       sql`${t.numberFormat} in ('south_asian', 'international')`,
     ),
+  ],
+);
+
+// ---- Ledger ----
+
+const id = () =>
+  uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`);
+const vaultId = () =>
+  uuid("vault_id")
+    .notNull()
+    .references(() => vaults.id, { onDelete: "cascade" });
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    name: text("name").notNull(),
+    type: text("type", { enum: ACCOUNT_TYPES }).notNull(),
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    includeInNetWorth: boolean("include_in_net_worth").notNull().default(true),
+    archivedAt: time("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // Target of the composite foreign key that keeps entries in the right vault and currency.
+    unique("accounts_id_vault_currency_key").on(t.id, t.vaultId, t.currency),
+    uniqueIndex("accounts_active_name_idx")
+      .on(t.vaultId, sql`lower(${t.name})`)
+      .where(sql`${t.archivedAt} is null`),
+    check(
+      "accounts_type_check",
+      sql`${t.type} in ('cash', 'bank', 'mobile_wallet', 'credit_card', 'savings', 'loan', 'investment')`,
+    ),
+  ],
+);
+
+export const transactions = pgTable(
+  "transactions",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    type: text("type", {
+      enum: ["income", "expense", "transfer", "opening", "adjustment"],
+    }).notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    payee: text("payee"),
+    notes: text("notes"),
+    /** Set by the client so that a repeated submission is recorded once. */
+    idempotencyKey: uuid("idempotency_key"),
+    /** Deleted transactions are kept for undo and do not count towards balances. */
+    deletedAt: time("deleted_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("transactions_id_vault_key").on(t.id, t.vaultId),
+    index("transactions_vault_date_idx").on(t.vaultId, t.date, t.id),
+    uniqueIndex("transactions_idempotency_idx").on(t.vaultId, t.idempotencyKey),
+    check(
+      "transactions_type_check",
+      sql`${t.type} in ('income', 'expense', 'transfer', 'opening', 'adjustment')`,
+    ),
+  ],
+);
+
+/** What happened to an account. A balance is the sum of its entries. */
+export const entries = pgTable(
+  "entries",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    transactionId: uuid("transaction_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    currency: text("currency").notNull(),
+    /**
+     * `main` and `fee` entries are what a transaction's splits describe; `transfer` entries
+     * only move money between accounts, so they never count as income or expense.
+     */
+    role: text("role", { enum: ["main", "transfer", "fee"] })
+      .notNull()
+      .default("main"),
+    /** What was actually charged, when it differs from the account's currency. */
+    originalAmountMinor: bigint("original_amount_minor", { mode: "bigint" }),
+    originalCurrency: text("original_currency").references(() => currencies.code),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("entries_role_check", sql`${t.role} in ('main', 'transfer', 'fee')`),
+    check(
+      "entries_original_pair_check",
+      sql`(${t.originalAmountMinor} is null) = (${t.originalCurrency} is null)`,
+    ),
+    foreignKey({
+      name: "entries_transaction_fk",
+      columns: [t.transactionId, t.vaultId],
+      foreignColumns: [transactions.id, transactions.vaultId],
+    }).onDelete("cascade"),
+    // No cascade: an account with history cannot be deleted.
+    foreignKey({
+      name: "entries_account_fk",
+      columns: [t.accountId, t.vaultId, t.currency],
+      foreignColumns: [accounts.id, accounts.vaultId, accounts.currency],
+    }),
+    index("entries_account_idx").on(t.accountId),
+    index("entries_transaction_idx").on(t.transactionId),
+  ],
+);
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    parentId: uuid("parent_id"),
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull(),
+    name: text("name").notNull(),
+    icon: text("icon", { enum: CATEGORY_ICONS }).notNull().default("tag"),
+    color: text("color", { enum: CATEGORY_COLORS }).notNull().default("gray"),
+    position: integer("position").notNull(),
+    archivedAt: time("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("categories_id_vault_kind_key").on(t.id, t.vaultId, t.kind),
+    // A parent is always in the same vault and of the same kind.
+    foreignKey({
+      name: "categories_parent_fk",
+      columns: [t.parentId, t.vaultId, t.kind],
+      foreignColumns: [t.id, t.vaultId, t.kind],
+    }),
+    uniqueIndex("categories_active_name_idx")
+      .on(
+        t.vaultId,
+        t.kind,
+        sql`coalesce(${t.parentId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+        sql`lower(${t.name})`,
+      )
+      .where(sql`${t.archivedAt} is null`),
+    check("categories_kind_check", sql`${t.kind} in ('income', 'expense')`),
+    check("categories_not_own_parent_check", sql`${t.parentId} <> ${t.id}`),
+  ],
+);
+
+/** What the money was for. A balance comes from entries, spending from splits. */
+export const splits = pgTable(
+  "splits",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    transactionId: uuid("transaction_id").notNull(),
+    categoryId: uuid("category_id").notNull(),
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull(),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "splits_transaction_fk",
+      columns: [t.transactionId, t.vaultId],
+      foreignColumns: [transactions.id, transactions.vaultId],
+    }).onDelete("cascade"),
+    // Same vault and same kind: an expense cannot use an income category.
+    foreignKey({
+      name: "splits_category_fk",
+      columns: [t.categoryId, t.vaultId, t.kind],
+      foreignColumns: [categories.id, categories.vaultId, categories.kind],
+    }),
+    index("splits_transaction_idx").on(t.transactionId),
+    index("splits_category_idx").on(t.categoryId),
+  ],
+);
+
+/** A spending limit for an expense category, its subcategories included, for one month. */
+export const budgets = pgTable(
+  "budgets",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    categoryId: uuid("category_id").notNull(),
+    /** Always "expense": part of the key below, so only those categories can be budgeted. */
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull().default("expense"),
+    /** The first of the month the budget month is named after. */
+    month: date("month", { mode: "string" }).notNull(),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    /** Adds what was left of the previous month's budget. */
+    rollover: boolean("rollover").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "budgets_category_fk",
+      columns: [t.categoryId, t.vaultId, t.kind],
+      foreignColumns: [categories.id, categories.vaultId, categories.kind],
+    }).onDelete("cascade"),
+    uniqueIndex("budgets_key").on(t.vaultId, t.categoryId, t.month),
+    check("budgets_expense_check", sql`${t.kind} = 'expense'`),
+    check("budgets_positive_check", sql`${t.amountMinor} > 0`),
+    check("budgets_month_check", sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
+/**
+ * Published daily rates, shared by every vault: how many units of a currency one US dollar
+ * bought. Reference data, so no vault and no row-level security; only the downloader writes it.
+ */
+export const exchangeRates = pgTable(
+  "exchange_rates",
+  {
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    date: date("date", { mode: "string" }).notNull(),
+    perUsd: numeric("per_usd", { precision: 24, scale: 12 }).notNull(),
+    source: text("source").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.currency, t.date] }),
+    check("exchange_rates_positive_check", sql`${t.perUsd} > 0`),
+  ],
+);
+
+/** A person's own rate, such as their bank's. One unit of `currency` costs `rate` of `quote`. */
+export const rateOverrides = pgTable(
+  "rate_overrides",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    quote: text("quote")
+      .notNull()
+      .references(() => currencies.code),
+    /** Applies from this date until a later one for the same pair. */
+    date: date("date", { mode: "string" }).notNull(),
+    rate: numeric("rate", { precision: 24, scale: 12 }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("rate_overrides_key").on(t.vaultId, t.currency, t.quote, t.date),
+    check("rate_overrides_positive_check", sql`${t.rate} > 0`),
+    check("rate_overrides_pair_check", sql`${t.currency} <> ${t.quote}`),
   ],
 );

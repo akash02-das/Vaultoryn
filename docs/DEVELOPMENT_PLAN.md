@@ -1,6 +1,6 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete and awaiting your sign-off. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; a design refresh of everything up to 3.1 is built and awaiting review; transfers (3.2, API and screens) are built and awaiting review; the transaction list (3.3, API and screens) is built. Phase 3 is complete and awaiting review before release. Edit, delete and restore were built with it, ahead of 3.3. Phase 4 (rates, manual rates, converted totals, changing the base currency; API and screens) is built and awaiting review before release. Phase 5 (budgets, rollover, copying, month start day; API and screens) is built and awaiting review before release. Phase 6 (date-range reports, savings rate, privacy mode; API and screens) is built and awaiting review before release. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
 
 ## How every phase runs
 
@@ -33,9 +33,18 @@ This changes the blueprint, which used Next.js Server Actions for changes and le
 
 ---
 
-## No predefined data
+## Interface conventions
 
-A new user starts with an empty vault. Accounts, categories, budgets, goals and the vault name are all created by the user. The only built-in data is the list of supported currencies, and BDT is preselected as the base currency.
+- Components come from shadcn/ui (in `src/components/ui`); colours and radii are tokens in `src/app/globals.css`, never literal values in screens.
+- Screens that list or total things fetch from `/api/v1` with TanStack Query. Changes go through `useApiMutation`, which refetches everything on screen.
+- Charts use Recharts, always with a tooltip and a table of the same figures.
+- Category choice, account choice and other lists use the browser's own select.
+
+---
+
+## Predefined data
+
+A new vault starts with a default set of income and expense categories, which the user can change, archive or delete. Accounts, budgets, goals and the vault name are all created by the user. Other built-in data is limited to the list of supported currencies, with BDT preselected as the base currency.
 
 ## Phase overview
 
@@ -48,8 +57,8 @@ A new user starts with an empty vault. Accounts, categories, budgets, goals and 
 | 4 | Exchange rates and totals | |
 | 5 | Budgets | |
 | 6 | Dashboard and reports | |
-| 7 | Private release | **MVP** |
-| 8 | Public release readiness | **Open sign-up** |
+| 7 | Ready for the public | **MVP**, built and checked, not yet online |
+| 8 | Public launch | **Online with open sign-up** |
 | 9 | Recurring transactions | |
 | 10 | Savings goals | |
 | 11 | Splits, tags, reconciliation, rules | |
@@ -96,9 +105,9 @@ A new user starts with an empty vault. Accounts, categories, budgets, goals and 
 
 **Objective:** describe what money is for.
 
-**Features:** income and expense categories with one level of subcategories, icon and colour, rename, reorder, archive. No categories are pre-created.
+**Features:** income and expense categories with one level of subcategories, icon and colour, rename, reorder, archive. A default set for new vaults, deletable.
 
-**Expected outcome:** each user builds a category list of their own.
+**Expected outcome:** each user starts with a usable list and shapes it into their own.
 
 ## Phase 3: Transactions and transfers
 
@@ -132,25 +141,63 @@ A new user starts with an empty vault. Accounts, categories, budgets, goals and 
 
 **Objective:** understand your finances at a glance.
 
+**Built early, with the design refresh:** net worth and its trend, month income and spending, spending by category, six months of income against spending, recent transactions and account summary. Budget progress came with Phase 5. Still to do: savings rate, date ranges, privacy mode.
+
 **Features:** net worth, month income and expense, savings rate, spending by category, income against expense over six months, budget progress, recent transactions, account summary, date ranges, privacy mode.
 
 **Expected outcome:** every figure traces back to its transactions.
 
-## Phase 7: Private release (MVP)
+## Phase 7: Ready for the public (MVP)
 
-**Objective:** run it with real money, safely.
+*Revised 27 December 2026; awaiting approval.* Vaultoryn is a free, open-source app that anyone may sign up to. There is no invite-only stage, so the protections a public app needs are built before it goes online. Nothing is deployed in this phase.
 
-**Features:** CSV export, settings page, delete account and all data, production hosting behind a trusted proxy (sign-in limits rely on the client address it reports), real email, automated backups with a tested restore, error monitoring, invite-only registration.
+**Objective:** everything a stranger's financial data needs, built and tested locally.
 
-**Expected outcome:** you and invited people use it online. A full month of use follows before opening sign-up.
+| Feature | Content |
+|---|---|
+| 7.1 CSV export | All your transactions, safe against spreadsheet formula injection |
+| 7.2 Account deletion | Password confirmation; vault, data, sessions and login removed; tested that nothing remains and others are untouched |
+| 7.3 Account settings | Export, deletion and password change on the settings page |
+| 7.4 Abuse protection | Cloudflare Turnstile on sign-up, sign-in and password reset; rate limits on all endpoints; limits on emails per address and per day; a cooldown on "Update rates now"; per-vault size limits so one user cannot fill the database; removal of accounts never verified; a switch that closes sign-up in an emergency |
+| 7.5 Security review | Isolation between users, sign-in and reset flows, stricter Content Security Policy, dependency audit, secrets in the repository history |
+| 7.6 Public pages | Landing page, privacy policy, terms, licence, `SECURITY.md` for reporting problems |
+| 7.7 Quality | Performance and storage measured with 50,000 transactions; accessibility review |
+| 7.8 Deployment preparation | Database setup that works on Neon; encrypted backup and restore scripts; error reporting with personal and financial data removed; deployment guide |
 
-## Phase 8: Public release readiness
+**Expected outcome:** the app is ready to deploy, and you have reviewed what will protect it.
 
-**Objective:** make it safe to open to strangers.
+## Phase 8: Public launch
 
-**Features:** privacy policy and terms, bot protection, rate limits on all endpoints, stricter Content Security Policy, security review focused on user isolation, performance test with 50,000 transactions, accessibility review, landing page, legal check of data protection duties.
+**Objective:** put it online at no monthly cost and open it to everyone.
 
-**Expected outcome:** registration is opened.
+### Hosting (free plans, checked 27 December 2026)
+
+| Need | Choice | Limits that matter |
+|---|---|---|
+| App | Vercel Hobby, Singapore region, a free `*.vercel.app` address | Personal or non-commercial use only. 1,000,000 function calls, 4 CPU-hours and 100 GB of transfer a month; the project can be paused if they are exceeded. Logs kept 1 hour. |
+| Database | Neon Free, PostgreSQL 18, Singapore | 1 GB storage, 100 compute-hours and 5 GB of transfer a month; sleeps after 5 minutes idle; restores only the last 6 hours |
+| Email | A Gmail account made for Vaultoryn, over SMTP with an app password | About 500 a day; sent from a `gmail.com` address; may land in spam; Google may restrict the account |
+| Bot protection | Cloudflare Turnstile | Free |
+| Error reports | Sentry Developer | 5,000 errors a month, kept 30 days |
+| Backups | Nightly encrypted dump by GitHub Actions in a separate private repository | Uses the private repository's free minutes and storage |
+
+**Rejected:** Render (its free database expires after 30 days and SMTP is blocked); Supabase (free projects pause after a week idle); Resend without a domain (it requires one).
+
+### Order
+1. You create the accounts and enter every secret yourself.
+2. Deploy to a preview address with a separate database branch.
+3. Check there: registration and real email, isolation between two accounts, limits, export, deletion, exchange rates.
+4. Restore a backup into an empty database and compare it.
+5. Go or no-go review with you, then launch with sign-up open.
+6. Watch usage against the limits for the first month.
+
+### Not opened until
+- A backup has been restored successfully.
+- The database role the app uses cannot bypass row-level security, checked on the live database.
+- Privacy policy and terms are published, and you have checked which data protection rules apply to your users.
+- Email, bot protection and rate limits work on the live site.
+
+**Expected outcome:** anyone can visit, sign up and manage their own finances.
 
 ## Phase 9: Recurring transactions
 

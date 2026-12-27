@@ -1,48 +1,70 @@
 import { useId } from "react";
+import { Input as BaseInput } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 
-const control =
-  "h-10 w-full rounded-control border border-border bg-surface px-3 text-sm aria-invalid:border-expense";
+export type FieldProps = { label: string; error?: string; hint?: string };
 
-type FieldProps = { label: string; error?: string; hint?: string };
+export function FieldNote({ id, error, hint }: { id: string; error?: string; hint?: string }) {
+  if (!error && !hint) return null;
+  return (
+    <p id={id} className={`text-xs ${error ? "text-expense" : "text-muted-foreground"}`}>
+      {error ?? hint}
+    </p>
+  );
+}
+
+const describe = (id: string, { error, hint }: { error?: string; hint?: string }) => ({
+  "aria-invalid": error ? true : undefined,
+  "aria-describedby": error || hint ? `${id}-note` : undefined,
+});
 
 export function Input({
   label,
   error,
   hint,
+  className,
   ...props
 }: FieldProps & React.ComponentProps<"input">) {
   const id = useId();
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
-      <input
+      <BaseInput
         id={id}
-        className={control}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? `${id}-note` : undefined}
+        className={`h-10 rounded-control bg-card ${className ?? ""}`}
+        {...describe(id, { error, hint })}
         {...props}
       />
-      {(error || hint) && (
-        <p id={`${id}-note`} className={`text-xs ${error ? "text-expense" : "text-muted"}`}>
-          {error ?? hint}
-        </p>
-      )}
+      <FieldNote id={`${id}-note`} error={error} hint={hint} />
     </div>
   );
 }
 
-export function Select({ label, children, ...props }: FieldProps & React.ComponentProps<"select">) {
+export function Select({
+  label,
+  error,
+  hint,
+  children,
+  ...props
+}: FieldProps & Omit<React.ComponentProps<"select">, "size">) {
   const id = useId();
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+    <div className="space-y-1.5 *:data-[slot=native-select-wrapper]:w-full">
+      <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
-      <select id={id} className={control} {...props}>
+      {/* The browser's own list: the best picker on a phone, and fully accessible. */}
+      <NativeSelect
+        id={id}
+        className="h-10 rounded-control bg-card"
+        {...describe(id, { error, hint })}
+        {...props}
+      >
         {children}
-      </select>
+      </NativeSelect>
+      <FieldNote id={`${id}-note`} error={error} hint={hint} />
     </div>
   );
 }
