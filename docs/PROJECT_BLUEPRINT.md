@@ -258,7 +258,7 @@ One language (TypeScript) end to end.
 Dashboard under 2 s on a normal mobile connection; transaction save under 500 ms; smooth with 50,000 transactions. Use server-side pagination, indexed queries and aggregation in SQL. No cache layer or Redis until measurements call for it.
 
 ### Hosting
-Local development: Postgres in Docker. Production: with other people's financial data involved, the recommendation is managed hosting (for example Vercel plus a managed Postgres with point-in-time recovery), so patching and backups are not all on you. A VPS remains possible; the app stays portable. You will also need a domain for the site and its email.
+Local development: Postgres in Docker. Production: with other people's financial data involved, the recommendation is managed hosting (for example Vercel plus a managed Postgres with point-in-time recovery), so patching and backups are not all on you. A VPS remains possible; the app stays portable. Revised 27 December 2026: hosting uses free plans with no domain to begin with; see phase 8 in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ---
 
@@ -433,14 +433,8 @@ Each phase ends with something usable and tested.
 
 **MVP = phases 0 to 2.**
 
-### Two releases
-1. **Private release** (end of phase 2): deployed, registration closed, you and a few invited people use it with real money.
-2. **Public release** (after a full month of that, so February 2027 at the earliest): open registration once these are done:
-   - Privacy policy and terms, account deletion, data export
-   - Rate limiting and bot protection on sign-up and reset
-   - Backup restore tested; error monitoring and uptime checks
-   - A security review focused on tenant isolation
-   - Legal check of the data protection rules that apply to your users
+### One public release
+Revised 27 December 2026: there is no invite-only stage. Privacy policy and terms, account deletion, data export, bot protection, rate limits, a tested backup restore, error monitoring and a security review of user isolation are all finished **before** the app goes online with open sign-up. See phases 7 and 8 in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
 ### Starting in January 2027
 - Phases 0 and 1 are the path to daily use, so they come first and in that order.
@@ -487,7 +481,7 @@ Data model, then services with tests, then UI. Within each feature, build one co
 ### Assumptions to confirm
 | Question | Assumed until you say otherwise |
 |---|---|
-| Hosting | Managed hosting, confirmed during phase 2 |
+| Hosting | Free managed plans, detailed in the development plan |
 | Interface language | English, with strings easy to translate (Bangla later) |
 | Sign-in methods | Email and password; Google sign-in optional |
 | Palette and dark mode | As in section 7 |

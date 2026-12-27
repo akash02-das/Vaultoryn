@@ -57,8 +57,8 @@ A new vault starts with a default set of income and expense categories, which th
 | 4 | Exchange rates and totals | |
 | 5 | Budgets | |
 | 6 | Dashboard and reports | |
-| 7 | Private release | **MVP** |
-| 8 | Public release readiness | **Open sign-up** |
+| 7 | Ready for the public | **MVP**, built and checked, not yet online |
+| 8 | Public launch | **Online with open sign-up** |
 | 9 | Recurring transactions | |
 | 10 | Savings goals | |
 | 11 | Splits, tags, reconciliation, rules | |
@@ -147,21 +147,57 @@ A new vault starts with a default set of income and expense categories, which th
 
 **Expected outcome:** every figure traces back to its transactions.
 
-## Phase 7: Private release (MVP)
+## Phase 7: Ready for the public (MVP)
 
-**Objective:** run it with real money, safely.
+*Revised 27 December 2026; awaiting approval.* Vaultoryn is a free, open-source app that anyone may sign up to. There is no invite-only stage, so the protections a public app needs are built before it goes online. Nothing is deployed in this phase.
 
-**Features:** CSV export, settings page, delete account and all data, production hosting behind a trusted proxy (sign-in limits rely on the client address it reports), real email, automated backups with a tested restore, error monitoring, invite-only registration.
+**Objective:** everything a stranger's financial data needs, built and tested locally.
 
-**Expected outcome:** you and invited people use it online. A full month of use follows before opening sign-up.
+| Feature | Content |
+|---|---|
+| 7.1 CSV export | All your transactions, safe against spreadsheet formula injection |
+| 7.2 Account deletion | Password confirmation; vault, data, sessions and login removed; tested that nothing remains and others are untouched |
+| 7.3 Account settings | Export, deletion and password change on the settings page |
+| 7.4 Abuse protection | Cloudflare Turnstile on sign-up, sign-in and password reset; rate limits on all endpoints; limits on emails per address and per day; a cooldown on "Update rates now"; per-vault size limits so one user cannot fill the database; removal of accounts never verified; a switch that closes sign-up in an emergency |
+| 7.5 Security review | Isolation between users, sign-in and reset flows, stricter Content Security Policy, dependency audit, secrets in the repository history |
+| 7.6 Public pages | Landing page, privacy policy, terms, licence, `SECURITY.md` for reporting problems |
+| 7.7 Quality | Performance and storage measured with 50,000 transactions; accessibility review |
+| 7.8 Deployment preparation | Database setup that works on Neon; encrypted backup and restore scripts; error reporting with personal and financial data removed; deployment guide |
 
-## Phase 8: Public release readiness
+**Expected outcome:** the app is ready to deploy, and you have reviewed what will protect it.
 
-**Objective:** make it safe to open to strangers.
+## Phase 8: Public launch
 
-**Features:** privacy policy and terms, bot protection, rate limits on all endpoints, stricter Content Security Policy, security review focused on user isolation, performance test with 50,000 transactions, accessibility review, landing page, legal check of data protection duties.
+**Objective:** put it online at no monthly cost and open it to everyone.
 
-**Expected outcome:** registration is opened.
+### Hosting (free plans, checked 27 December 2026)
+
+| Need | Choice | Limits that matter |
+|---|---|---|
+| App | Vercel Hobby, Singapore region, a free `*.vercel.app` address | Personal or non-commercial use only. 1,000,000 function calls, 4 CPU-hours and 100 GB of transfer a month; the project can be paused if they are exceeded. Logs kept 1 hour. |
+| Database | Neon Free, PostgreSQL 18, Singapore | 1 GB storage, 100 compute-hours and 5 GB of transfer a month; sleeps after 5 minutes idle; restores only the last 6 hours |
+| Email | A Gmail account made for Vaultoryn, over SMTP with an app password | About 500 a day; sent from a `gmail.com` address; may land in spam; Google may restrict the account |
+| Bot protection | Cloudflare Turnstile | Free |
+| Error reports | Sentry Developer | 5,000 errors a month, kept 30 days |
+| Backups | Nightly encrypted dump by GitHub Actions in a separate private repository | Uses the private repository's free minutes and storage |
+
+**Rejected:** Render (its free database expires after 30 days and SMTP is blocked); Supabase (free projects pause after a week idle); Resend without a domain (it requires one).
+
+### Order
+1. You create the accounts and enter every secret yourself.
+2. Deploy to a preview address with a separate database branch.
+3. Check there: registration and real email, isolation between two accounts, limits, export, deletion, exchange rates.
+4. Restore a backup into an empty database and compare it.
+5. Go or no-go review with you, then launch with sign-up open.
+6. Watch usage against the limits for the first month.
+
+### Not opened until
+- A backup has been restored successfully.
+- The database role the app uses cannot bypass row-level security, checked on the live database.
+- Privacy policy and terms are published, and you have checked which data protection rules apply to your users.
+- Email, bot protection and rate limits work on the live site.
+
+**Expected outcome:** anyone can visit, sign up and manage their own finances.
 
 ## Phase 9: Recurring transactions
 
