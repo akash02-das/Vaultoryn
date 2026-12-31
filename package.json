@@ -20,7 +20,8 @@
     "test:e2e": "playwright test",
     "db:start": "tsx scripts/db-local.ts",
     "db:setup": "tsx scripts/db-setup.ts",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "recurring:run": "tsx --conditions=react-server scripts/run-recurring.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.29",

@@ -226,6 +226,19 @@ Checked for each phase before it starts:
 
 **Expected outcome:** bills and salary appear when due.
 
+**Progress:** backend built (31 December 2026), waiting for review. Screens not started.
+
+How it behaves:
+
+- A rule is an expense, income or transfer that repeats every so many days, weeks, months or years.
+- Dates are counted from the first one. A rule on the 31st falls on the last day of shorter months, then returns to the 31st.
+- A due item waits to be confirmed or skipped, unless the rule records it automatically. Confirming can change the amount and date, and can be done up to 92 days early.
+- Each due date of a rule is stored once, so it cannot be recorded twice.
+- No background process is needed: due dates are worked out when recurring items are opened. `pnpm recurring:run` does the same for every vault, ready for a scheduled job at deployment.
+- Switching a rule to automatic applies to later due dates. Items already waiting still need confirming.
+- Transfers between currencies are never recorded automatically, because what arrives varies.
+- An account or category used by a rule cannot be deleted, only archived.
+
 ## Phase 10: Savings goals
 
 **Objective:** save towards targets.

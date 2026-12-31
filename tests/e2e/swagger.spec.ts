@@ -146,6 +146,36 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   expect(await tryIt(page, "DELETE", transfer, undefined, transferId)).toBe(204);
   expect(await tryIt(page, "POST", `${transfer}/restore`, undefined, transferId)).toBe(200);
   expect(await tryIt(page, "DELETE", transfer, undefined, transferId)).toBe(204);
+
+  const recurring = "/api/v1/recurring";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+  const rent = {
+    name: "Rent",
+    type: "expense",
+    accountId: id,
+    categoryId: expenseIds[0],
+    amount: "1",
+    frequency: "monthly",
+    startDate: today,
+  };
+  expect(await tryIt(page, "POST", recurring, rent)).toBe(201);
+  expect(await tryIt(page, "GET", recurring)).toBe(200);
+  expect(await tryIt(page, "GET", `${recurring}/upcoming`)).toBe(200);
+  expect(await tryIt(page, "POST", `${recurring}/run`)).toBe(200);
+  const rules = await (await page.request.get(recurring)).json();
+  const ruleId = rules.rules[0].id;
+  const rule = `${recurring}/{id}`;
+  const due = { dueDate: today };
+  expect(await tryIt(page, "GET", rule, undefined, ruleId)).toBe(200);
+  expect(await tryIt(page, "PUT", rule, { ...rent, amount: "2" }, ruleId)).toBe(200);
+  expect(await tryIt(page, "POST", `${rule}/skip`, due, ruleId)).toBe(200);
+  expect(await tryIt(page, "POST", `${rule}/reopen`, due, ruleId)).toBe(200);
+  expect(await tryIt(page, "POST", `${rule}/confirm`, due, ruleId)).toBe(200);
+  expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(409);
+  expect(await tryIt(page, "DELETE", rule, undefined, ruleId)).toBe(204);
+  const posted = await (await page.request.get(transactions)).json();
+  const postedId = posted.transactions[0].id;
+  expect(await tryIt(page, "DELETE", transaction, undefined, postedId)).toBe(204);
   expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
   expect(errors).toEqual([]);

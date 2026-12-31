@@ -19,7 +19,7 @@ import {
 } from "./ledger";
 import { createTransferSchema, updateTransferSchema } from "./validation";
 
-type Draft = {
+export type Draft = {
   date: string;
   fromAccountId: string;
   toAccountId: string;
@@ -33,7 +33,7 @@ type Draft = {
 const notFound = () => new DomainError("not_found", "TRANSFER_NOT_FOUND", "Transfer not found");
 
 /** Checks a draft against the vault and works out the amounts to store. */
-async function resolve(tx: Tx, draft: Draft, current?: Draft) {
+export async function resolve(tx: Tx, draft: Draft, current?: Draft) {
   if (draft.fromAccountId === draft.toAccountId) {
     throw invalid("toAccountId", "Choose a different account");
   }
@@ -209,6 +209,22 @@ export function getTransfer(userId: string, id: string) {
   return inVault(userId, keyReused, (tx) => readOne(tx, id));
 }
 
+/** Checks a draft and writes its rows, inside the caller's database transaction. */
+export async function recordTransfer(
+  tx: Tx,
+  vaultId: string,
+  draft: Draft,
+  idempotencyKey?: string,
+) {
+  const values = await resolve(tx, draft);
+  const [row] = await tx
+    .insert(transactions)
+    .values({ vaultId, type: "transfer", date: draft.date, notes: draft.notes, idempotencyKey })
+    .returning({ id: transactions.id });
+  await writeLines(tx, { vaultId, transactionId: row!.id }, values);
+  return row!.id;
+}
+
 export function createTransfer(userId: string, input: z.input<typeof createTransferSchema>) {
   const { idempotencyKey, date, ...data } = createTransferSchema.parse(input);
   return inVault(userId, keyReused, async (tx, { vaultId }) => {
@@ -235,13 +251,7 @@ export function createTransfer(userId: string, input: z.input<typeof createTrans
       return saved;
     }
 
-    const values = await resolve(tx, draft);
-    const [row] = await tx
-      .insert(transactions)
-      .values({ vaultId, type: "transfer", date: draft.date, notes: draft.notes, idempotencyKey })
-      .returning({ id: transactions.id });
-    await writeLines(tx, { vaultId, transactionId: row!.id }, values);
-    return readOne(tx, row!.id);
+    return readOne(tx, await recordTransfer(tx, vaultId, draft, idempotencyKey));
   });
 }
 

@@ -21,7 +21,7 @@ import { createTransactionSchema, TRANSACTION_TYPES, updateTransactionSchema } f
 type Type = (typeof TRANSACTION_TYPES)[number];
 
 /** Everything the user decides about a transaction, before it becomes rows. */
-type Draft = {
+export type Draft = {
   type: Type;
   date: string;
   accountId: string;
@@ -40,7 +40,7 @@ const notFound = () =>
  * Checks a draft against the vault and turns it into the values to store. `current` is what an
  * edited transaction already uses: it may keep an account or category that was archived since.
  */
-async function resolve(tx: Tx, draft: Draft, current?: Draft) {
+export async function resolve(tx: Tx, draft: Draft, current?: Draft) {
   const account = await usableAccount(
     tx,
     "accountId",
@@ -180,6 +180,43 @@ export function getTransaction(userId: string, id: string) {
   return inVault(userId, keyReused, (tx) => readOne(tx, id));
 }
 
+/** Checks a draft and writes its rows, inside the caller's database transaction. */
+export async function recordTransaction(
+  tx: Tx,
+  vaultId: string,
+  draft: Draft,
+  idempotencyKey?: string,
+) {
+  const values = await resolve(tx, draft);
+  const [transaction] = await tx
+    .insert(transactions)
+    .values({
+      vaultId,
+      type: draft.type,
+      date: draft.date,
+      payee: draft.payee,
+      notes: draft.notes,
+      idempotencyKey,
+    })
+    .returning({ id: transactions.id });
+  const link = { vaultId, transactionId: transaction!.id };
+  await tx.insert(entries).values({
+    ...link,
+    accountId: draft.accountId,
+    amountMinor: values.amountMinor,
+    currency: values.currency,
+    originalAmountMinor: values.originalAmountMinor,
+    originalCurrency: values.originalCurrency,
+  });
+  await tx.insert(splits).values({
+    ...link,
+    categoryId: values.categoryId,
+    kind: values.kind,
+    amountMinor: values.amountMinor,
+  });
+  return transaction!.id;
+}
+
 export function createTransaction(userId: string, input: z.input<typeof createTransactionSchema>) {
   const { idempotencyKey, date, ...data } = createTransactionSchema.parse(input);
   return inVault(userId, keyReused, async (tx, { vaultId }) => {
@@ -203,34 +240,7 @@ export function createTransaction(userId: string, input: z.input<typeof createTr
       }
     }
 
-    const values = await resolve(tx, draft);
-    const [transaction] = await tx
-      .insert(transactions)
-      .values({
-        vaultId,
-        type: draft.type,
-        date: draft.date,
-        payee: draft.payee,
-        notes: draft.notes,
-        idempotencyKey,
-      })
-      .returning({ id: transactions.id });
-    const link = { vaultId, transactionId: transaction!.id };
-    await tx.insert(entries).values({
-      ...link,
-      accountId: draft.accountId,
-      amountMinor: values.amountMinor,
-      currency: values.currency,
-      originalAmountMinor: values.originalAmountMinor,
-      originalCurrency: values.originalCurrency,
-    });
-    await tx.insert(splits).values({
-      ...link,
-      categoryId: values.categoryId,
-      kind: values.kind,
-      amountMinor: values.amountMinor,
-    });
-    return readOne(tx, transaction!.id);
+    return readOne(tx, await recordTransaction(tx, vaultId, draft, idempotencyKey));
   });
 }
 

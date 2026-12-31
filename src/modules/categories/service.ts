@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "@/lib/db";
 import { inVault } from "@/lib/db/in-vault";
-import { categories, splits, transactions } from "@/lib/db/schema";
+import { categories, recurringRules, splits, transactions } from "@/lib/db/schema";
 import type { VaultContext } from "@/lib/db/tenant";
 import { DomainError } from "@/lib/errors";
 import { purgeDeleted } from "@/modules/transactions/purge";
@@ -248,6 +248,18 @@ export function deleteCategory(userId: string, id: string) {
         "conflict",
         "CATEGORY_IN_USE",
         "Transactions use this category. Archive it instead.",
+      );
+    }
+    const [scheduled] = await tx
+      .select({ id: recurringRules.id })
+      .from(recurringRules)
+      .where(eq(recurringRules.categoryId, id))
+      .limit(1);
+    if (scheduled) {
+      throw new DomainError(
+        "conflict",
+        "CATEGORY_IN_USE",
+        "A recurring rule uses this category. Delete the rule or archive the category.",
       );
     }
     await purgeDeleted(tx, { categoryId: id });

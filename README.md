@@ -35,6 +35,7 @@ To use Docker instead of `pnpm db:start`: `docker compose up -d && pnpm db:setup
 | Command                       | What it does                                                                                             |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `pnpm lint`, `pnpm typecheck` | Static checks                                                                                            |
+| `pnpm recurring:run`          | Records automatic recurring items that are due, in every vault                                           |
 | `pnpm test`                   | Unit and database tests (recreates `vaultoryn_test`)                                                     |
 | `pnpm build && pnpm test:e2e` | Browser tests on a production build: flows, accessibility, mobile to desktop (recreates `vaultoryn_e2e`) |
 

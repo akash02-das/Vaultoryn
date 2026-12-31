@@ -19,6 +19,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { ACCOUNT_TYPES } from "../../modules/accounts/types";
 import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_KINDS } from "../../modules/categories/types";
+import { FREQUENCIES } from "@/modules/recurring/schedule";
+import { OCCURRENCE_STATUSES, RULE_TYPES } from "@/modules/recurring/validation";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => time("created_at").notNull().defaultNow();
@@ -379,6 +381,118 @@ export const budgets = pgTable(
     check("budgets_expense_check", sql`${t.kind} = 'expense'`),
     check("budgets_positive_check", sql`${t.amountMinor} > 0`),
     check("budgets_month_check", sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
+/**
+ * A bill, salary or transfer that repeats. The account, category and currency columns are real
+ * keys, so a rule can never point outside its vault or at something that was deleted.
+ */
+export const recurringRules = pgTable(
+  "recurring_rules",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    name: text("name").notNull(),
+    type: text("type", { enum: RULE_TYPES }).notNull(),
+    accountId: uuid("account_id").notNull(),
+    currency: text("currency").notNull(),
+    /** Transfers only. */
+    toAccountId: uuid("to_account_id"),
+    toCurrency: text("to_currency"),
+    /** The expense or income category, or the category of a transfer's fee. */
+    categoryId: uuid("category_id"),
+    categoryKind: text("category_kind", { enum: CATEGORY_KINDS }),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    receivedMinor: bigint("received_minor", { mode: "bigint" }),
+    feeMinor: bigint("fee_minor", { mode: "bigint" }),
+    payee: text("payee"),
+    notes: text("notes"),
+    frequency: text("frequency", { enum: FREQUENCIES }).notNull(),
+    interval: integer("interval").notNull(),
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }),
+    autoPost: boolean("auto_post").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("recurring_rules_id_vault_key").on(t.id, t.vaultId),
+    foreignKey({
+      name: "recurring_rules_account_fk",
+      columns: [t.accountId, t.vaultId, t.currency],
+      foreignColumns: [accounts.id, accounts.vaultId, accounts.currency],
+    }),
+    foreignKey({
+      name: "recurring_rules_to_account_fk",
+      columns: [t.toAccountId, t.vaultId, t.toCurrency],
+      foreignColumns: [accounts.id, accounts.vaultId, accounts.currency],
+    }),
+    foreignKey({
+      name: "recurring_rules_category_fk",
+      columns: [t.categoryId, t.vaultId, t.categoryKind],
+      foreignColumns: [categories.id, categories.vaultId, categories.kind],
+    }),
+    index("recurring_rules_vault_idx").on(t.vaultId),
+    check("recurring_rules_type_check", sql`${t.type} in ('expense', 'income', 'transfer')`),
+    check(
+      "recurring_rules_frequency_check",
+      sql`${t.frequency} in ('daily', 'weekly', 'monthly', 'yearly')`,
+    ),
+    check("recurring_rules_interval_check", sql`${t.interval} between 1 and 100`),
+    check(
+      "recurring_rules_amounts_check",
+      sql`${t.amountMinor} > 0 and coalesce(${t.receivedMinor}, 1) > 0 and coalesce(${t.feeMinor}, 1) > 0`,
+    ),
+    check("recurring_rules_end_check", sql`${t.endDate} >= ${t.startDate}`),
+    check(
+      "recurring_rules_shape_check",
+      sql`(${t.type} = 'transfer') = (${t.toAccountId} is not null)
+        and (${t.toAccountId} is null) = (${t.toCurrency} is null)
+        and (${t.toAccountId} is null) = (${t.receivedMinor} is null)
+        and (${t.categoryId} is null) = (${t.categoryKind} is null)
+        and case when ${t.type} = 'transfer'
+          then (${t.feeMinor} is null) = (${t.categoryId} is null)
+            and coalesce(${t.categoryKind}, 'expense') = 'expense'
+          else ${t.feeMinor} is null and coalesce(${t.categoryKind}, '') = ${t.type}
+        end`,
+    ),
+  ],
+);
+
+/**
+ * One due date of a rule, once it has arrived or been dealt with early. The unique key is what
+ * makes it impossible to record the same bill twice.
+ */
+export const recurringOccurrences = pgTable(
+  "recurring_occurrences",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    ruleId: uuid("rule_id").notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    status: text("status", { enum: OCCURRENCE_STATUSES }).notNull().default("pending"),
+    /** To be recorded without asking. */
+    auto: boolean("auto").notNull(),
+    /** Why the last attempt to record it automatically failed. */
+    problem: text("problem"),
+    /** Its foreign key, which empties only this column, is written by hand in the migration. */
+    transactionId: uuid("transaction_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "recurring_occurrences_rule_fk",
+      columns: [t.ruleId, t.vaultId],
+      foreignColumns: [recurringRules.id, recurringRules.vaultId],
+    }).onDelete("cascade"),
+    uniqueIndex("recurring_occurrences_due_idx").on(t.ruleId, t.dueDate),
+    index("recurring_occurrences_transaction_idx").on(t.transactionId),
+    check(
+      "recurring_occurrences_status_check",
+      sql`${t.status} in ('pending', 'posted', 'skipped')`,
+    ),
   ],
 );
 

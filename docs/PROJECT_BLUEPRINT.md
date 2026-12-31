@@ -356,8 +356,8 @@ All domain tables have `id` (UUIDv7), `vault_id`, `created_at`, `updated_at` unl
 | `splits` | transaction_id, category_id, amount_minor, note | M |
 | `budgets` | category_id, period_start, amount_minor, currency, rollover | M |
 | `tags`, `transaction_tags` | | E |
-| `recurring_rules` | template (JSON, validated by Zod), frequency, interval, anchor_date, end_date, auto_post | E |
-| `recurring_occurrences` | rule_id, due_date, status, transaction_id | E |
+| `recurring_rules` | type, account, other account, category, amounts, payee, frequency, interval, start_date, end_date, auto_post | E |
+| `recurring_occurrences` | rule_id, due_date, status, auto, problem, transaction_id | E |
 | `goals` | name, target_minor, currency, target_date, account_id (optional), status | E |
 | `goal_contributions` | goal_id, amount_minor, date, transaction_id (optional) | E |
 | `import_batches` | filename, mapping, status; transactions gain `import_batch_id` | A |

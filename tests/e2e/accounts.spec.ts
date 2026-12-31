@@ -75,7 +75,13 @@ test("the form explains what is wrong", async ({ browser }) => {
   // A future day cannot be chosen at all.
   await page.getByRole("button", { name: /^As of date/ }).click();
   const calendar = page.getByRole("dialog", { name: "Choose: As of date" });
-  await expect(calendar.locator("[data-disabled] button").first()).toBeDisabled();
+  // On the last day of a month tomorrow is not shown at all; on other days it is disabled.
+  const day = (offset: number) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(
+      Date.now() + offset * 86_400_000,
+    );
+  await expect(calendar.locator(`[data-day="${day(0)}"] button`)).toBeEnabled();
+  await expect(calendar.locator(`[data-day="${day(1)}"] button:enabled`)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await submit.click();
   await expect(main(page)).toContainText("Check the comma placement");

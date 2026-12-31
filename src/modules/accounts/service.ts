@@ -1,7 +1,7 @@
-import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Tx } from "@/lib/db";
-import { accounts, entries, transactions, vaults } from "@/lib/db/schema";
+import { accounts, entries, recurringRules, transactions, vaults } from "@/lib/db/schema";
 import { inVault as runInVault } from "@/lib/db/in-vault";
 import type { VaultContext } from "@/lib/db/tenant";
 import { todayIn } from "@/lib/dates";
@@ -239,6 +239,18 @@ export function deleteAccount(userId: string, id: string) {
         "conflict",
         "ACCOUNT_IN_USE",
         "This account has transactions. Archive it instead.",
+      );
+    }
+    const [scheduled] = await tx
+      .select({ id: recurringRules.id })
+      .from(recurringRules)
+      .where(or(eq(recurringRules.accountId, id), eq(recurringRules.toAccountId, id)))
+      .limit(1);
+    if (scheduled) {
+      throw new DomainError(
+        "conflict",
+        "ACCOUNT_IN_USE",
+        "A recurring rule uses this account. Delete the rule or archive the account.",
       );
     }
     await purgeDeleted(tx, { accountId: id });

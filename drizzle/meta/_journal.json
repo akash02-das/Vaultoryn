@@ -92,6 +92,20 @@
       "when": 1798321105128,
       "tag": "0012_budgets_security",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798718291432,
+      "tag": "0013_recurring",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798718293643,
+      "tag": "0014_recurring_security",
+      "breakpoints": true
     }
   ]
 }
