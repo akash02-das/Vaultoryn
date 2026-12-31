@@ -15,13 +15,21 @@ export function DatePicker({
   hint,
   value,
   max,
+  clearable,
   onChange,
-}: FieldProps & { value: string; max: string; onChange: (value: string) => void }) {
+}: FieldProps & {
+  value: string;
+  /** The latest day that can be chosen, usually today. Leave out to allow future days. */
+  max?: string;
+  /** Offers to empty an optional date. */
+  clearable?: boolean;
+  onChange: (value: string) => void;
+}) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const selected = value ? fromIsoDate(value) : undefined;
-  const last = fromIsoDate(max);
-  const dayBefore = new Date(last.getFullYear(), last.getMonth(), last.getDate() - 1);
+  const last = max ? fromIsoDate(max) : undefined;
+  const dayBefore = last && new Date(last.getFullYear(), last.getMonth(), last.getDate() - 1);
   const choose = (date: Date) => {
     onChange(toIsoDate(date));
     setOpen(false);
@@ -53,24 +61,41 @@ export function DatePicker({
             selected={selected}
             defaultMonth={selected ?? last}
             startMonth={new Date(1970, 0)}
-            endMonth={last}
-            disabled={{ after: last }}
+            endMonth={last ?? new Date(new Date().getFullYear() + 20, 11)}
+            disabled={last && { after: last }}
             onSelect={(date) => date && choose(date)}
             autoFocus
           />
-          <div className="flex gap-2 border-t border-border p-3">
-            <Button size="sm" variant="secondary" className="flex-1" onClick={() => choose(last)}>
-              Today
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="flex-1"
-              onClick={() => choose(dayBefore)}
-            >
-              Yesterday
-            </Button>
-          </div>
+          {last && (
+            <div className="flex gap-2 border-t border-border p-3">
+              <Button size="sm" variant="secondary" className="flex-1" onClick={() => choose(last)}>
+                Today
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="flex-1"
+                onClick={() => choose(dayBefore!)}
+              >
+                Yesterday
+              </Button>
+            </div>
+          )}
+          {clearable && value && (
+            <div className="border-t border-border p-3">
+              <Button
+                size="sm"
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  onChange("");
+                  setOpen(false);
+                }}
+              >
+                Clear
+              </Button>
+            </div>
+          )}
         </PopoverContent>
       </Popover>
       <FieldNote id={`${id}-note`} error={error} hint={hint} />

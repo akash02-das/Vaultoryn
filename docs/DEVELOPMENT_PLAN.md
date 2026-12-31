@@ -226,7 +226,7 @@ Checked for each phase before it starts:
 
 **Expected outcome:** bills and salary appear when due.
 
-**Progress:** backend built (31 December 2026), waiting for review. Screens not started.
+**Progress:** backend and screens built (31 December 2026), screens waiting for review.
 
 How it behaves:
 
@@ -238,6 +238,8 @@ How it behaves:
 - Switching a rule to automatic applies to later due dates. Items already waiting still need confirming.
 - Transfers between currencies are never recorded automatically, because what arrives varies.
 - An account or category used by a rule cannot be deleted, only archived.
+- The dashboard shows what is waiting and due in the next two weeks. On a phone, that panel is the way to the Recurring page.
+- Automatic items are recorded when the app is opened.
 
 ## Phase 10: Savings goals
 

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { QueryProvider } from "@/components/query-provider";
+import { RecurringRunner } from "@/components/recurring/runner";
 import { Nav } from "@/components/shell/nav";
 import { PrivacyArea, PrivacyToggle } from "@/components/shell/privacy";
 import { SignOutButton } from "@/components/shell/sign-out-buttons";
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <QueryProvider key={user.id}>
+      <RecurringRunner />
       <PrivacyArea initial={hidden}>
         <div className="md:grid md:min-h-dvh md:grid-cols-[4.5rem_1fr] min-[75rem]:grid-cols-[15rem_1fr]">
           <aside className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 p-2 backdrop-blur md:sticky md:top-0 md:h-dvh md:border-t-0 md:border-r md:px-2 md:py-4 min-[75rem]:px-4">

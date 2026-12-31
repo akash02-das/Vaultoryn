@@ -5,6 +5,7 @@ import {
   ChartColumn,
   Landmark,
   LayoutDashboard,
+  Repeat,
   Settings,
   Target,
 } from "lucide-react";
@@ -17,7 +18,8 @@ const items = [
   { label: "Accounts", href: "/accounts", icon: Landmark },
   { label: "Budgets", href: "/budgets", icon: Target },
   { label: "Reports", href: "/reports", icon: ChartColumn },
-  // On a phone the bar is full, so this one is in the header instead.
+  // On a phone the bar is full. Recurring is reached from the dashboard, Settings from the header.
+  { label: "Recurring", href: "/recurring", icon: Repeat, wideOnly: true },
   { label: "Settings", href: "/settings", icon: Settings, wideOnly: true },
 ];
 

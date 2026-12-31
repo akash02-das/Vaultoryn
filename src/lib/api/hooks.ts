@@ -6,6 +6,7 @@ import type { listAccounts, summarizeAccounts } from "@/modules/accounts/service
 import type { getBudgets } from "@/modules/budgets/service";
 import type { listCategories } from "@/modules/categories/service";
 import type { listOwnRates, listRates } from "@/modules/rates/service";
+import type { listRules, upcoming } from "@/modules/recurring/service";
 import type { getOverview, getPeriodReport } from "@/modules/reports/service";
 import type { listTransactions } from "@/modules/transactions/service";
 import type { listTransfers } from "@/modules/transactions/transfers";
@@ -29,6 +30,10 @@ export type Budget = Budgets["budgets"][number];
 
 export type Report = Awaited<ReturnType<typeof getPeriodReport>>;
 
+export type Rule = Awaited<ReturnType<typeof listRules>>["rules"][number];
+export type Upcoming = Awaited<ReturnType<typeof upcoming>>;
+export type Due = Upcoming["due"][number];
+
 export class RequestError extends Error {
   constructor(
     readonly status: number,
@@ -43,8 +48,10 @@ function useGet<T, R = T>(
   path: `/api/v1/${string}`,
   select?: (data: T) => R,
   keepPrevious = false,
+  enabled = true,
 ) {
   return useQuery({
+    enabled,
     placeholderData: keepPrevious ? keepPreviousData : undefined,
     queryKey: [path],
     queryFn: async () => {
@@ -99,6 +106,45 @@ export const useReport = (from?: string, to?: string) => {
   if (to) query.set("to", to);
   return useGet<Report>(`/api/v1/reports/period?${query}`);
 };
+
+/**
+ * Records automatic recurring items that have fallen due, once each time the app is opened.
+ * The recurring lists wait for it, so that it is this call which notices what was recorded and
+ * can bring the rest of the screen up to date.
+ */
+export function useRecurringRun() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useQuery({
+    queryKey: ["recurring-run"],
+    staleTime: "static",
+    gcTime: Infinity,
+    queryFn: async () => {
+      const result = await apiRequest<{ posted: number }>("POST", "/api/v1/recurring/run");
+      if (!result.ok) throw new RequestError(result.status, result.message);
+      if (result.data.posted > 0) {
+        void queryClient.invalidateQueries();
+        router.refresh();
+      }
+      return result.data;
+    },
+  });
+}
+
+export function useRules() {
+  const run = useRecurringRun();
+  return useGet("/api/v1/recurring", (data: { rules: Rule[] }) => data.rules, false, run.isFetched);
+}
+
+export function useUpcoming(days: number) {
+  const run = useRecurringRun();
+  return useGet<Upcoming>(
+    `/api/v1/recurring/upcoming?days=${days}`,
+    undefined,
+    true,
+    run.isFetched,
+  );
+}
 
 type Change = {
   method: "POST" | "PUT" | "PATCH" | "DELETE";
