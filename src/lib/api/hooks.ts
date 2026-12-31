@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { listAccounts, summarizeAccounts } from "@/modules/accounts/service";
 import type { getBudgets } from "@/modules/budgets/service";
 import type { listCategories } from "@/modules/categories/service";
+import type { getGoal, listGoals } from "@/modules/goals/service";
 import type { listOwnRates, listRates } from "@/modules/rates/service";
 import type { listRules, upcoming } from "@/modules/recurring/service";
 import type { getOverview, getPeriodReport } from "@/modules/reports/service";
@@ -29,6 +30,10 @@ export type Budgets = Awaited<ReturnType<typeof getBudgets>>;
 export type Budget = Budgets["budgets"][number];
 
 export type Report = Awaited<ReturnType<typeof getPeriodReport>>;
+
+export type Goals = Awaited<ReturnType<typeof listGoals>>;
+export type Goal = Goals["goals"][number];
+export type GoalDetail = Awaited<ReturnType<typeof getGoal>>;
 
 export type Rule = Awaited<ReturnType<typeof listRules>>["rules"][number];
 export type Upcoming = Awaited<ReturnType<typeof upcoming>>;
@@ -99,6 +104,10 @@ export const useOwnRates = () =>
 
 export const useBudgets = (month?: string) =>
   useGet<Budgets>(month ? `/api/v1/budgets?month=${month}` : "/api/v1/budgets");
+
+export const useGoals = (includeArchived = false) =>
+  useGet<Goals>(includeArchived ? "/api/v1/goals?includeArchived=true" : "/api/v1/goals");
+export const useGoal = (id: string) => useGet<GoalDetail>(`/api/v1/goals/${id}`);
 
 export const useReport = (from?: string, to?: string) => {
   const query = new URLSearchParams();

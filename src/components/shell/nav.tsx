@@ -5,6 +5,7 @@ import {
   ChartColumn,
   Landmark,
   LayoutDashboard,
+  PiggyBank,
   Repeat,
   Settings,
   Target,
@@ -18,7 +19,8 @@ const items = [
   { label: "Accounts", href: "/accounts", icon: Landmark },
   { label: "Budgets", href: "/budgets", icon: Target },
   { label: "Reports", href: "/reports", icon: ChartColumn },
-  // On a phone the bar is full. Recurring is reached from the dashboard, Settings from the header.
+  // On a phone the bar is full. These are reached from the dashboard, Settings from the header.
+  { label: "Goals", href: "/goals", icon: PiggyBank, wideOnly: true },
   { label: "Recurring", href: "/recurring", icon: Repeat, wideOnly: true },
   { label: "Settings", href: "/settings", icon: Settings, wideOnly: true },
 ];

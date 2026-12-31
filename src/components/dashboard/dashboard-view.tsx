@@ -18,6 +18,7 @@ import { CashFlowChart, NetWorthChart } from "@/components/dashboard/charts";
 import { ConversionNote } from "@/components/rates/conversion-note";
 import { ConvertedBalance } from "@/components/rates/converted-balance";
 import { SpendingBreakdown } from "@/components/dashboard/spending-breakdown";
+import { GoalsPanel } from "@/components/goals/goals-panel";
 import { DuePanel } from "@/components/recurring/due-panel";
 import { TransactionRows } from "@/components/transactions/transaction-list";
 import { buttonClass } from "@/components/ui/button";
@@ -260,6 +261,7 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
           )}
         </Panel>
         <DuePanel numberFormat={numberFormat} className="lg:col-span-5" />
+        <GoalsPanel numberFormat={numberFormat} className="lg:col-span-5" />
         <Panel
           title="Budgets"
           description="This budget month"

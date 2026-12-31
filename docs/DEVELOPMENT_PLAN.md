@@ -249,7 +249,7 @@ How it behaves:
 
 **Expected outcome:** you know how much to set aside each month.
 
-**Progress:** backend built (31 December 2026), waiting for review. Screens not started.
+**Progress:** backend and screens built (31 December 2026), screens waiting for review.
 
 How it behaves:
 
@@ -259,6 +259,7 @@ How it behaves:
 - The monthly figure spreads what was still missing at the start of the budget month over the months left, so it holds still while you pay this month's share.
 - Contributions cannot take the saved amount below zero.
 - An account used by a goal cannot be deleted, only archived.
+- The dashboard shows the open goals due soonest. On a phone, that panel is the way to the Goals page.
 
 ## Phase 11: Splits, tags, reconciliation, rules
 
