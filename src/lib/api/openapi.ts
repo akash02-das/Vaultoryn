@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { accountContracts } from "@/modules/accounts/contracts";
 import { budgetContracts } from "@/modules/budgets/contracts";
 import { categoryContracts } from "@/modules/categories/contracts";
+import { goalContracts } from "@/modules/goals/contracts";
 import { rateContracts } from "@/modules/rates/contracts";
 import { recurringContracts } from "@/modules/recurring/contracts";
 import { reportContracts } from "@/modules/reports/contracts";
@@ -27,6 +28,7 @@ export const contracts: Contract[] = [
   ...rateContracts,
   ...budgetContracts,
   ...recurringContracts,
+  ...goalContracts,
 ];
 
 // Technical redirects with nothing to try by hand.

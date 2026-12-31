@@ -176,6 +176,38 @@ test("register, sign in and create a vault entirely from Swagger UI", async ({ p
   const posted = await (await page.request.get(transactions)).json();
   const postedId = posted.transactions[0].id;
   expect(await tryIt(page, "DELETE", transaction, undefined, postedId)).toBe(204);
+
+  const goals = "/api/v1/goals";
+  const laptop = { name: "Laptop", targetAmount: "100", currency: "USD" };
+  expect(await tryIt(page, "POST", goals, laptop)).toBe(201);
+  expect(await tryIt(page, "GET", goals)).toBe(200);
+  const saving = await (await page.request.get(goals)).json();
+  const goalId = saving.goals[0].id;
+  const goal = `${goals}/{id}`;
+  expect(await tryIt(page, "PUT", goal, { ...laptop, targetAmount: "200" }, goalId)).toBe(200);
+  const contributions = `${goal}/contributions`;
+  expect(await tryIt(page, "POST", contributions, { amount: "5" }, goalId)).toBe(201);
+  expect(await tryIt(page, "GET", goal, undefined, goalId)).toBe(200);
+  const detail = await (await page.request.get(`${goals}/${goalId}`)).json();
+  // Two path values, so the second is filled in before the usual steps.
+  const removal = `${contributions}/{contributionId}`;
+  const block = page.locator(".opblock-delete").filter({
+    has: page.locator(`[data-path="${removal}"]`),
+  });
+  await block.locator(".opblock-summary-control").click();
+  await block.locator('tr[data-param-name="id"] input').fill(goalId);
+  await block
+    .locator('tr[data-param-name="contributionId"] input')
+    .fill(detail.contributions[0].id);
+  const removed = page.waitForResponse(
+    (r) => r.request().method() === "DELETE" && r.url().includes("/contributions/"),
+  );
+  await block.getByRole("button", { name: "Execute" }).click();
+  expect((await removed).status()).toBe(204);
+  await block.locator(".opblock-summary-control").click();
+  expect(await tryIt(page, "POST", `${goal}/archive`, undefined, goalId)).toBe(200);
+  expect(await tryIt(page, "POST", `${goal}/restore`, undefined, goalId)).toBe(200);
+  expect(await tryIt(page, "DELETE", goal, undefined, goalId)).toBe(204);
   expect(await tryIt(page, "DELETE", one, undefined, id)).toBe(204);
 
   expect(errors).toEqual([]);

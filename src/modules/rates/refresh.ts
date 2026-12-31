@@ -20,6 +20,10 @@ function needs(userId: string) {
         union all
         -- A budget set before the base currency changed needs converting too.
         select month from budgets where currency <> ${vault!.base}
+        union all
+        -- Goals in another currency, or saving in an account of another, convert at today's rate.
+        select created_at::date from goals
+        where currency <> ${vault!.base} or account_currency <> currency
       ) as foreign_money`);
     return { since: rows[0]!.since, today: todayIn(vault!.timezone) };
   });

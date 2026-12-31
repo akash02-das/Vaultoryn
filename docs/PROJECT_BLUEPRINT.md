@@ -358,8 +358,8 @@ All domain tables have `id` (UUIDv7), `vault_id`, `created_at`, `updated_at` unl
 | `tags`, `transaction_tags` | | E |
 | `recurring_rules` | type, account, other account, category, amounts, payee, frequency, interval, start_date, end_date, auto_post | E |
 | `recurring_occurrences` | rule_id, due_date, status, auto, problem, transaction_id | E |
-| `goals` | name, target_minor, currency, target_date, account_id (optional), status | E |
-| `goal_contributions` | goal_id, amount_minor, date, transaction_id (optional) | E |
+| `goals` | name, target_minor, currency, target_date (optional), account_id (optional), archived_at | E |
+| `goal_contributions` | goal_id, amount_minor, date, notes | E |
 | `import_batches` | filename, mapping, status; transactions gain `import_batch_id` | A |
 | `category_rules` | match, category_id, priority | E |
 | `notifications` | type, payload, dedupe_key, read_at | E |

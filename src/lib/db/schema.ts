@@ -496,6 +496,68 @@ export const recurringOccurrences = pgTable(
   ],
 );
 
+/** Something being saved for. */
+export const goals = pgTable(
+  "goals",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    name: text("name").notNull(),
+    targetMinor: bigint("target_minor", { mode: "bigint" }).notNull(),
+    currency: text("currency")
+      .notNull()
+      .references(() => currencies.code),
+    targetDate: date("target_date", { mode: "string" }),
+    /** When set, the account's balance is what has been saved. */
+    accountId: uuid("account_id"),
+    accountCurrency: text("account_currency"),
+    notes: text("notes"),
+    archivedAt: time("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("goals_id_vault_key").on(t.id, t.vaultId),
+    foreignKey({
+      name: "goals_account_fk",
+      columns: [t.accountId, t.vaultId, t.accountCurrency],
+      foreignColumns: [accounts.id, accounts.vaultId, accounts.currency],
+    }),
+    index("goals_vault_idx").on(t.vaultId),
+    // One balance cannot be two goals' savings.
+    uniqueIndex("goals_active_account_idx")
+      .on(t.accountId)
+      .where(sql`${t.archivedAt} is null`),
+    check("goals_positive_check", sql`${t.targetMinor} > 0`),
+    check("goals_account_check", sql`(${t.accountId} is null) = (${t.accountCurrency} is null)`),
+  ],
+);
+
+/** Money set aside for a goal, or taken back, in the goal's currency. Not a ledger entry. */
+export const goalContributions = pgTable(
+  "goal_contributions",
+  {
+    id: id(),
+    vaultId: vaultId(),
+    goalId: uuid("goal_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    notes: text("notes"),
+    idempotencyKey: uuid("idempotency_key"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "goal_contributions_goal_fk",
+      columns: [t.goalId, t.vaultId],
+      foreignColumns: [goals.id, goals.vaultId],
+    }).onDelete("cascade"),
+    index("goal_contributions_goal_idx").on(t.goalId, t.date),
+    uniqueIndex("goal_contributions_idempotency_idx").on(t.vaultId, t.idempotencyKey),
+    check("goal_contributions_nonzero_check", sql`${t.amountMinor} <> 0`),
+  ],
+);
+
 /**
  * Published daily rates, shared by every vault: how many units of a currency one US dollar
  * bought. Reference data, so no vault and no row-level security; only the downloader writes it.

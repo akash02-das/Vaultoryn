@@ -249,6 +249,17 @@ How it behaves:
 
 **Expected outcome:** you know how much to set aside each month.
 
+**Progress:** backend built (31 December 2026), waiting for review. Screens not started.
+
+How it behaves:
+
+- A goal has a target amount in any currency, and optionally a date.
+- With a linked account, the saved amount is that account's balance, converted at today's rate. Without one, you record contributions and withdrawals, which move no money.
+- One account serves one goal at a time, and a card or loan cannot be linked.
+- The monthly figure spreads what was still missing at the start of the budget month over the months left, so it holds still while you pay this month's share.
+- Contributions cannot take the saved amount below zero.
+- An account used by a goal cannot be deleted, only archived.
+
 ## Phase 11: Splits, tags, reconciliation, rules
 
 **Objective:** more accuracy with less effort.
