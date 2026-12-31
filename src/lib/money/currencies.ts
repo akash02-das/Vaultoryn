@@ -30,3 +30,9 @@ export const DEFAULT_CURRENCY: CurrencyCode = "BDT";
 export function isCurrencyCode(value: string): value is CurrencyCode {
   return Object.hasOwn(CURRENCIES, value);
 }
+
+/** For dropdowns: "BDT: Bangladeshi Taka". */
+export const CURRENCY_OPTIONS = CURRENCY_CODES.map((code) => ({
+  value: code,
+  label: `${code}: ${CURRENCIES[code].name}`,
+}));

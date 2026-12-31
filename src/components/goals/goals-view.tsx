@@ -1,5 +1,7 @@
 "use client";
 
+import { AddGoal } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { PiggyBank, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -19,10 +21,14 @@ export function GoalsView({ numberFormat }: { numberFormat: NumberFormat }) {
   const goals = useGoals(true);
   const header = (
     <PageHeader title="Savings goals" description="What you are saving for.">
-      <Link href="/goals/new" className={buttonClass()}>
+      <DialogLink
+        href="/goals/new"
+        dialog={{ title: "Add goal", content: <AddGoal /> }}
+        className={buttonClass()}
+      >
         <Plus aria-hidden />
         Add goal
-      </Link>
+      </DialogLink>
     </PageHeader>
   );
   if (goals.isError) {

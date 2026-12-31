@@ -38,16 +38,13 @@ export function StartDay({ current }: { current: number }) {
         <div className="min-w-0 flex-1">
           <Select
             label="Starts on day"
-            value={day}
-            onChange={(event) => setDay(Number(event.target.value))}
-          >
-            {Array.from({ length: 28 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}
-                {SUFFIX[ordinal.select(n)]}
-              </option>
-            ))}
-          </Select>
+            value={String(day)}
+            onChange={(value) => setDay(Number(value))}
+            options={Array.from({ length: 28 }, (_, i) => i + 1).map((n) => ({
+              value: String(n),
+              label: `${n}${SUFFIX[ordinal.select(n)]}`,
+            }))}
+          />
         </div>
         <Button variant="secondary" disabled={day === current || isPending} onClick={save}>
           Save

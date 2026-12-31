@@ -1,19 +1,18 @@
 "use client";
 
+import { FormActions, useDialog, useUnsavedChanges } from "@/components/ui/form-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button, buttonClass } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { useApiMutation } from "@/lib/api/hooks";
-import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/money/currencies";
+import { CURRENCY_CODES, CURRENCY_OPTIONS, type CurrencyCode } from "@/lib/money/currencies";
 import { parseAmount } from "@/lib/money/parse";
 
 export type TransactionValues = {
@@ -90,6 +89,7 @@ export function TransactionForm(props: {
   type?: "expense" | "income";
 }) {
   const router = useRouter();
+  const dialog = useDialog();
   const { mutateAsync } = useApiMutation();
   const [error, setError] = useState<string>();
   // Stays disabled while the next page loads.
@@ -104,6 +104,7 @@ export function TransactionForm(props: {
     defaultValues: props.defaults,
   });
   const { errors, isSubmitting } = form.formState;
+  useUnsavedChanges(form.formState.isDirty);
   const [type, accountId, originalCurrency, date] = useWatch({
     control: form.control,
     name: ["type", "accountId", "originalCurrency", "date"],
@@ -155,7 +156,8 @@ export function TransactionForm(props: {
     if (result.ok) {
       setSaved(true);
       toast.success(editing ? "Changes saved" : "Transaction saved");
-      router.push("/transactions");
+      if (dialog) dialog.close();
+      else router.push("/transactions");
       router.refresh();
       return;
     }
@@ -182,42 +184,29 @@ export function TransactionForm(props: {
           error={errors.amount?.message}
           {...form.register("amount")}
         />
-        <Select
+        <FormCombobox
+          control={form.control}
+          name="accountId"
           label="Account"
-          error={errors.accountId?.message}
-          {...form.register("accountId", { onChange: (e) => accountChanged(e.target.value) })}
-        >
-          <option value="" disabled>
-            Choose an account
-          </option>
-          {props.accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          // Remounted with the type, so the list never shows a choice from the other kind.
-          key={type}
+          placeholder="Choose an account"
+          options={props.accounts.map((a) => ({ value: a.id, label: a.label }))}
+          onChange={accountChanged}
+        />
+        <FormCombobox
+          control={form.control}
+          name="categoryId"
           label="Category"
-          error={errors.categoryId?.message}
-          {...form.register("categoryId")}
-        >
-          <option value="" disabled>
-            {categories.length ? "Choose a category" : `No ${type} categories yet`}
-          </option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.label}
-            </option>
-          ))}
-        </Select>
+          placeholder={categories.length ? "Choose a category" : `No ${type} categories yet`}
+          options={categories.map((c) => ({ value: c.id, label: c.label }))}
+        />
         <DatePicker
           label="Date"
           max={props.today}
           value={date}
           error={errors.date?.message}
-          onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
+          onChange={(value) =>
+            form.setValue("date", value, { shouldDirty: true, shouldValidate: true })
+          }
         />
         <Input
           label={type === "income" ? "From (optional)" : "Paid to (optional)"}
@@ -231,18 +220,15 @@ export function TransactionForm(props: {
             This is a refund (money coming back)
           </label>
         )}
-        <Select
+        <FormCombobox
+          control={form.control}
+          name="originalCurrency"
           label="Charged in another currency?"
-          error={errors.originalCurrency?.message}
-          {...form.register("originalCurrency")}
-        >
-          <option value="">No</option>
-          {CURRENCY_CODES.filter((code) => code !== currency).map((code) => (
-            <option key={code} value={code}>
-              {code}: {CURRENCIES[code].name}
-            </option>
-          ))}
-        </Select>
+          options={[
+            { value: "", label: "No" },
+            ...CURRENCY_OPTIONS.filter((o) => o.value !== currency),
+          ]}
+        />
         {originalCurrency && (
           <Input
             label={`Charged amount (${originalCurrency})`}
@@ -253,14 +239,12 @@ export function TransactionForm(props: {
             {...form.register("originalAmount")}
           />
         )}
-        <div className="flex justify-end gap-2">
-          <Link href="/transactions" className={buttonClass("secondary")}>
-            Cancel
-          </Link>
-          <Button type="submit" disabled={isSubmitting || saved}>
-            {editing ? "Save changes" : "Save"}
-          </Button>
-        </div>
+        <FormActions
+          submit={editing ? "Save changes" : "Save"}
+          busy={isSubmitting}
+          done={saved}
+          cancelHref="/transactions"
+        />
       </ReadyFieldset>
     </form>
   );

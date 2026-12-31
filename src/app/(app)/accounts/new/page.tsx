@@ -1,3 +1,4 @@
+import { newAccount } from "@/components/dialogs/defaults";
 import type { Metadata } from "next";
 import { AccountForm } from "@/components/accounts/account-form";
 import { Card } from "@/components/ui/card";
@@ -17,14 +18,10 @@ export default async function NewAccountPage() {
       <Card>
         <AccountForm
           today={today}
-          defaults={{
-            name: "",
-            type: "",
-            currency: isCurrencyCode(vault.baseCurrency) ? vault.baseCurrency : "BDT",
-            amount: "",
-            openingDate: today,
-            includeInNetWorth: true,
-          }}
+          defaults={newAccount(
+            isCurrencyCode(vault.baseCurrency) ? vault.baseCurrency : "BDT",
+            today,
+          )}
         />
       </Card>
     </div>

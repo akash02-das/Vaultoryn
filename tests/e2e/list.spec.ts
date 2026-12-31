@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, pickDate, register, test } from "./helpers";
+import { createVault, expectSound, newClient, pickDate, register, test, choose } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");
@@ -65,20 +65,20 @@ test("search, filter, sort and keep it all after a reload", async ({ browser }) 
   await expect(page.getByLabel("Search")).toHaveValue("");
 
   await page.getByRole("button", { name: "Filters" }).click();
-  await page.getByLabel("Type").selectOption("transfer");
+  await choose(page.getByLabel("Type"), "transfer");
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText("City Bank → Cash");
-  await page.getByLabel("Type").selectOption("");
+  await choose(page.getByLabel("Type"), "");
 
   await expect(page.getByLabel("Min amount")).toBeDisabled();
-  await page.getByLabel("Currency").selectOption("BDT");
-  await page.getByLabel("Sort by").selectOption("amount-desc");
+  await choose(page.getByLabel("Currency"), "BDT");
+  await choose(page.getByLabel("Sort by"), "amount-desc");
   await expect(rows(page).first()).toContainText("Employer");
   await expect(rows(page).last()).toContainText("Tea stall");
   await page.getByLabel("Min amount").fill("100");
   await page.getByLabel("Max amount").fill("1,000");
   await expect(rows(page)).toHaveCount(2);
-  await page.getByLabel("Currency").selectOption("");
+  await choose(page.getByLabel("Currency"), "");
   await expect(rows(page)).toHaveCount(4);
 
   await pickDate(page, "From date", "2026-02-03");
@@ -121,7 +121,7 @@ test("change several categories at once", async ({ browser }) => {
     .getByRole("checkbox", { name: /Green Line/ })
     .check();
   await expect(main(page)).toContainText("2 selected");
-  await page.getByLabel("New category").selectOption({ label: "Entertainment" });
+  await choose(page.getByLabel("New category"), { label: "Entertainment" });
   await page.getByRole("button", { name: "Change category" }).click();
   await expect(page.getByText("2 categories changed")).toBeVisible();
   await expect(main(page)).toContainText("0 selected");
@@ -140,8 +140,8 @@ test("quick add fills in what was used last", async ({ browser }) => {
   await expect(form).toContainText("Choose a category");
 
   await form.getByLabel("Paid to").fill("green line");
-  await expect(form.getByLabel("Account")).toHaveValue(bank.id);
-  await expect(form.getByLabel("Category").locator("option:checked")).toHaveText("Transport");
+  await expect(form.getByLabel("Account")).toHaveAttribute("data-value", bank.id);
+  await expect(form.getByLabel("Category")).toContainText("Transport");
   await form.getByLabel("Amount (BDT)").fill("85");
   await save.click();
   await expect(rows(page)).toHaveCount(5);

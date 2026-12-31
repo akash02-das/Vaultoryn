@@ -1,19 +1,18 @@
 "use client";
 
+import { FormActions, useDialog, useUnsavedChanges } from "@/components/ui/form-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button, buttonClass } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, FormSelect, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { useApiMutation } from "@/lib/api/hooks";
-import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/money/currencies";
+import { CURRENCY_CODES, CURRENCY_OPTIONS, type CurrencyCode } from "@/lib/money/currencies";
 import { negateAmount } from "@/lib/money/format";
 import { parseAmount } from "@/lib/money/parse";
 import {
@@ -61,6 +60,7 @@ export function AccountForm(props: {
   accountId?: string;
 }) {
   const router = useRouter();
+  const dialog = useDialog();
   const { mutateAsync } = useApiMutation<{ id: string }>();
   const [error, setError] = useState<string>();
   const form = useForm<AccountValues>({
@@ -70,6 +70,7 @@ export function AccountForm(props: {
   const { errors, isSubmitting } = form.formState;
   const [type, openingDate] = useWatch({ control: form.control, name: ["type", "openingDate"] });
   const editing = props.accountId !== undefined;
+  useUnsavedChanges(form.formState.isDirty);
 
   const submit = form.handleSubmit(async ({ amount, currency, ...values }) => {
     setError(undefined);
@@ -86,7 +87,8 @@ export function AccountForm(props: {
     );
     if (result.ok) {
       toast.success(editing ? "Account saved" : "Account added");
-      router.push(`/accounts/${result.data.id}`);
+      if (dialog) dialog.close();
+      else router.push(`/accounts/${result.data.id}`);
       router.refresh();
       return;
     }
@@ -102,28 +104,21 @@ export function AccountForm(props: {
       <ReadyFieldset className="space-y-4">
         {error && <Notice tone="error">{error}</Notice>}
         <Input label="Account name" error={errors.name?.message} {...form.register("name")} />
-        <Select label="Type" error={errors.type?.message} {...form.register("type")}>
-          <option value="" disabled>
-            Choose a type
-          </option>
-          {ACCOUNT_TYPES.map((value) => (
-            <option key={value} value={value}>
-              {ACCOUNT_TYPE_LABELS[value]}
-            </option>
-          ))}
-        </Select>
-        <Select
+        <FormSelect
+          control={form.control}
+          name="type"
+          label="Type"
+          placeholder="Choose a type"
+          options={ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_LABELS[value] }))}
+        />
+        <FormCombobox
+          control={form.control}
+          name="currency"
           label="Currency"
           disabled={editing}
           hint={editing ? "The currency of an account cannot be changed" : undefined}
-          {...form.register("currency")}
-        >
-          {CURRENCY_CODES.map((code) => (
-            <option key={code} value={code}>
-              {code}: {CURRENCIES[code].name}
-            </option>
-          ))}
-        </Select>
+          options={CURRENCY_OPTIONS}
+        />
         <Input
           label={isDebtType(type) ? "Amount you owe" : "Opening balance"}
           inputMode="decimal"
@@ -141,7 +136,9 @@ export function AccountForm(props: {
           max={props.today}
           value={openingDate}
           error={errors.openingDate?.message}
-          onChange={(value) => form.setValue("openingDate", value, { shouldValidate: true })}
+          onChange={(value) =>
+            form.setValue("openingDate", value, { shouldDirty: true, shouldValidate: true })
+          }
         />
         <label className="flex items-center gap-3 text-sm">
           <input
@@ -151,17 +148,11 @@ export function AccountForm(props: {
           />
           Include in net worth
         </label>
-        <div className="flex justify-end gap-2">
-          <Link
-            href={editing ? `/accounts/${props.accountId}` : "/accounts"}
-            className={buttonClass("secondary")}
-          >
-            Cancel
-          </Link>
-          <Button type="submit" disabled={isSubmitting}>
-            {editing ? "Save changes" : "Add account"}
-          </Button>
-        </div>
+        <FormActions
+          submit={editing ? "Save changes" : "Add account"}
+          busy={isSubmitting}
+          cancelHref={editing ? `/accounts/${props.accountId}` : "/accounts"}
+        />
       </ReadyFieldset>
     </form>
   );

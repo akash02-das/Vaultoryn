@@ -1,7 +1,8 @@
 "use client";
 
+import { AddCategory, EditCategory } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { Notice } from "@/components/ui/notice";
 import { useApiMutation } from "@/lib/api/hooks";
@@ -85,24 +86,29 @@ export function CategoryList({ kind, items }: { kind: CategoryKind; items: ListI
                 </>
               )}
               {!item.parentId && !item.archived ? (
-                <Link
+                <DialogLink
                   href={`/settings/categories/new?kind=${kind}&parent=${item.id}`}
+                  dialog={{
+                    title: `Add ${kind === "expense" ? "an expense" : "an income"} category`,
+                    content: <AddCategory kind={kind} parentId={item.id} />,
+                  }}
                   className={control}
                   aria-label={`Add subcategory to ${item.name}`}
                 >
                   <Plus aria-hidden className="size-4" />
-                </Link>
+                </DialogLink>
               ) : (
                 // Keeps the other buttons aligned across rows.
                 !item.archived && <span aria-hidden className="size-9 shrink-0" />
               )}
-              <Link
+              <DialogLink
                 href={`/settings/categories/${item.id}`}
+                dialog={{ title: "Edit category", content: <EditCategory id={item.id} /> }}
                 className={control}
                 aria-label={`Edit ${item.name}`}
               >
                 <Pencil aria-hidden className="size-4" />
-              </Link>
+              </DialogLink>
             </li>
           );
         })}

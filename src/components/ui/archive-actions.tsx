@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialog } from "@/components/ui/form-dialog";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ export function ArchiveActions(props: {
 }) {
   const { path, noun, archived } = props;
   const router = useRouter();
+  const dialog = useDialog();
   const [error, setError] = useState<string>();
   const { mutateAsync, isPending } = useApiMutation();
   const [refreshing, startRefresh] = useTransition();
@@ -32,7 +34,8 @@ export function ArchiveActions(props: {
     if (!result.ok) return setError(result.message);
     toast.success(`${Noun} ${done}`);
     startRefresh(() => {
-      if (method === "DELETE") router.push(props.listHref);
+      if (dialog) dialog.close();
+      else if (method === "DELETE") router.push(props.listHref);
       router.refresh();
     });
   }

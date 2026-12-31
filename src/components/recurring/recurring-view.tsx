@@ -1,5 +1,7 @@
 "use client";
 
+import { AddRule } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { CalendarCheck, CalendarClock, Plus, Repeat } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,10 +28,14 @@ export function RecurringView({ numberFormat }: { numberFormat: NumberFormat }) 
 
   const header = (
     <PageHeader title="Recurring" description="Bills, salary and transfers that repeat.">
-      <Link href="/recurring/new" className={buttonClass()}>
+      <DialogLink
+        href="/recurring/new"
+        dialog={{ title: "Add recurring rule", content: <AddRule /> }}
+        className={buttonClass()}
+      >
         <Plus aria-hidden />
         Add rule
-      </Link>
+      </DialogLink>
     </PageHeader>
   );
   if (queries.some((q) => q.isError)) {
@@ -98,10 +104,15 @@ export function RecurringView({ numberFormat }: { numberFormat: NumberFormat }) 
           <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 className="font-display text-lg font-semibold">Coming up</h2>
-              <Select label="Show" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-                <option value={30}>Next 30 days</option>
-                <option value={92}>Next 3 months</option>
-              </Select>
+              <Select
+                label="Show"
+                value={String(days)}
+                onChange={(value) => setDays(Number(value))}
+                options={[
+                  { value: "30", label: "Next 30 days" },
+                  { value: "92", label: "Next 3 months" },
+                ]}
+              />
             </div>
             {later.length ? (
               list("Coming up", later)

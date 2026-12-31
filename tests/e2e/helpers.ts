@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type Browser, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type Locator, type Page } from "@playwright/test";
 
 const outbox = ".data/e2e-mail";
 export const PASSWORD = "correct horse battery";
@@ -110,4 +110,17 @@ export async function pickDate(page: Page, label: string, iso: string) {
   await calendar.getByRole("combobox", { name: /month/i }).selectOption(String(month! - 1));
   await calendar.locator(`[data-day="${iso}"] button, button[data-day="${iso}"]`).first().click();
   await expect(calendar).toBeHidden();
+}
+
+/** Picks from a dropdown or a searchable list, the way a person would. */
+export async function choose(field: Locator, option: string | { label: string }) {
+  const page = field.page();
+  await field.click();
+  const item =
+    typeof option === "string"
+      ? page.locator(`[role="option"][data-option="${option}"]`)
+      : page.getByRole("option", { name: option.label, exact: true });
+  await item.click();
+  // The list is named after its field, so wait for it to finish leaving.
+  await expect(page.locator("[data-radix-popper-content-wrapper]")).toHaveCount(0);
 }

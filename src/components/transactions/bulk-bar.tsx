@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/field";
+import { Combobox } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { isTransfer, useApiMutation, type Activity, type Category } from "@/lib/api/hooks";
 
@@ -46,21 +46,17 @@ export function BulkBar(props: {
           {!props.selected.length && ". Transfers have no category to change."}
         </p>
         <div className="min-w-48 flex-1">
-          <Select
+          <Combobox
             label="New category"
+            placeholder="Choose a category"
             value={chosen}
             disabled={!kind}
-            onChange={(e) => setCategoryId(e.target.value)}
-          >
-            <option value="" disabled>
-              Choose a category
-            </option>
-            {choices.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.parentId ? `— ${c.name}` : c.name}
-              </option>
-            ))}
-          </Select>
+            onChange={setCategoryId}
+            options={choices.map((c) => ({
+              value: c.id,
+              label: c.parentId ? `— ${c.name}` : c.name,
+            }))}
+          />
         </div>
         <Button disabled={!chosen || isPending} onClick={apply}>
           Change category

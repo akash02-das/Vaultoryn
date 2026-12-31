@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, pickDate, register, test } from "./helpers";
+import { createVault, expectSound, newClient, pickDate, register, test, choose } from "./helpers";
 
 async function freshUser(
   browser: Parameters<typeof newClient>[0],
@@ -32,13 +32,13 @@ test("record, correct, delete and undo", async ({ browser }) => {
   await expect(main(page)).toContainText("No transactions yet");
 
   await page.getByRole("link", { name: "Add transaction" }).click();
-  await expect(page.getByLabel("Account")).not.toHaveValue("");
+  await expect(page.getByLabel("Account")).not.toHaveAttribute("data-value", "");
   await save(page).click();
-  await expect(main(page)).toContainText("Enter an amount");
-  await expect(main(page)).toContainText("Choose a category");
+  await expect(page.getByRole("dialog")).toContainText("Enter an amount");
+  await expect(page.getByRole("dialog")).toContainText("Choose a category");
 
   await page.getByLabel("Amount (BDT)").fill("250.50");
-  await page.getByLabel("Category").selectOption({ label: "Food" });
+  await choose(page.getByLabel("Category"), { label: "Food" });
   await page.getByLabel("Paid to (optional)").fill("Corner shop");
   await save(page).click();
   await expect(main(page)).toContainText("Corner shop");
@@ -47,7 +47,7 @@ test("record, correct, delete and undo", async ({ browser }) => {
   await page.getByRole("link", { name: "Add transaction" }).click();
   await page.getByText("income", { exact: true }).click();
   await page.getByLabel("Amount (BDT)").fill("500");
-  await page.getByLabel("Category").selectOption({ label: "Salary" });
+  await choose(page.getByLabel("Category"), { label: "Salary" });
   await save(page).click();
   await expect(main(page)).toContainText("+৳ 500.00");
 
@@ -66,6 +66,7 @@ test("record, correct, delete and undo", async ({ browser }) => {
 
   await page.getByRole("link", { name: /Corner shop/ }).click();
   await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("link", { name: "Show deleted" }).click();
   await page.getByRole("link", { name: /Corner shop/ }).click();
   await page.getByRole("button", { name: "Restore" }).click();
@@ -82,11 +83,11 @@ test("refunds, other currencies and changing account", async ({ browser }) => {
   await addAccount(page, { name: "Dollars", type: "savings", currency: "USD" });
 
   await page.goto("/transactions/new");
-  await page.getByLabel("Account").selectOption({ label: "Cash" });
+  await choose(page.getByLabel("Account"), { label: "Cash" });
   await page.getByLabel("Amount (BDT)").fill("1200");
-  await page.getByLabel("Category").selectOption({ label: "Food" });
+  await choose(page.getByLabel("Category"), { label: "Food" });
   await page.getByLabel("This is a refund").check();
-  await page.getByLabel("Charged in another currency?").selectOption("USD");
+  await choose(page.getByLabel("Charged in another currency?"), "USD");
   await page.getByLabel("Charged amount (USD)").fill("10");
   await save(page).click();
   await expect(main(page)).toContainText("+৳ 1,200.00");
@@ -95,12 +96,12 @@ test("refunds, other currencies and changing account", async ({ browser }) => {
 
   // Moving to a dollar account must not reuse the taka figure.
   await page.getByRole("link", { name: /Food/ }).click();
-  await page.getByLabel("Account").selectOption({ label: "Dollars" });
+  await choose(page.getByLabel("Account"), { label: "Dollars" });
   await expect(page.getByLabel("Amount (USD)")).toHaveValue("");
-  await expect(page.getByLabel("Charged in another currency?")).toHaveValue("");
+  await expect(page.getByLabel("Charged in another currency?")).toHaveAttribute("data-value", "");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(main(page)).toContainText("Enter an amount");
-  await page.getByLabel("Account").selectOption({ label: "Cash" });
+  await expect(page.getByRole("dialog")).toContainText("Enter an amount");
+  await choose(page.getByLabel("Account"), { label: "Cash" });
   await expect(page.getByLabel("Amount (BDT)")).toHaveValue("1200.00");
 });
 
@@ -108,7 +109,7 @@ test("a lost reply does not record twice, and errors are explained", async ({ br
   const page = await freshUser(browser, "tx-retry@example.test");
   await page.goto("/transactions/new");
   await page.getByLabel("Amount (BDT)").fill("75");
-  await page.getByLabel("Category").selectOption({ label: "Food" });
+  await choose(page.getByLabel("Category"), { label: "Food" });
 
   await pickDate(page, "Date", "2025-12-01");
   await save(page).click();
@@ -151,9 +152,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/transactions/new");
       await expectSound(page);
       await page.getByLabel("Amount (BDT)").fill("90000000000000000");
-      await page.getByLabel("Category").selectOption({ label: "Food" });
+      await choose(page.getByLabel("Category"), { label: "Food" });
       await page.getByLabel("Paid to (optional)").fill("W".repeat(100));
-      await page.getByLabel("Charged in another currency?").selectOption("USD");
+      await choose(page.getByLabel("Charged in another currency?"), "USD");
       await page.getByLabel("Charged amount (USD)").fill("90000000000000000");
       await save(page).click();
       await expect(page).toHaveURL(/\/transactions$/);

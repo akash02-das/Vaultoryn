@@ -1,3 +1,4 @@
+import { newRule } from "@/components/dialogs/defaults";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RuleForm } from "@/components/recurring/rule-form";
@@ -30,24 +31,10 @@ export default async function NewRulePage() {
         ) : (
           <RuleForm
             {...options}
-            defaults={{
-              name: "",
-              type: "expense",
-              accountId: options.accounts.length === 1 ? options.accounts[0]!.id : "",
-              toAccountId: "",
-              categoryId: "",
-              amount: "",
-              receivedAmount: "",
-              feeAmount: "",
-              feeCategoryId: "",
-              payee: "",
-              notes: "",
-              frequency: "monthly",
-              interval: "1",
-              startDate: todayIn(vault.timezone),
-              endDate: "",
-              autoPost: false,
-            }}
+            defaults={newRule(
+              todayIn(vault.timezone),
+              options.accounts.length === 1 ? options.accounts[0]!.id : "",
+            )}
           />
         )}
       </Card>

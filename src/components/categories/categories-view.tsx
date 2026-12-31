@@ -1,5 +1,7 @@
 "use client";
 
+import { AddCategory } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { Plus, Tags } from "lucide-react";
 import Link from "next/link";
 import { AddDefaultsButton } from "@/components/categories/add-defaults-button";
@@ -27,10 +29,17 @@ export function CategoriesView({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Categories" back={{ href: "/settings", label: "Back to settings" }}>
-        <Link href={`/settings/categories/new?kind=${kind}`} className={buttonClass()}>
+        <DialogLink
+          href={`/settings/categories/new?kind=${kind}`}
+          dialog={{
+            title: `Add ${kind === "expense" ? "an expense" : "an income"} category`,
+            content: <AddCategory kind={kind} />,
+          }}
+          className={buttonClass()}
+        >
           <Plus aria-hidden />
           Add category
-        </Link>
+        </DialogLink>
       </PageHeader>
 
       <nav aria-label="Category kind" className="inline-flex gap-1 rounded-control bg-muted p-1">

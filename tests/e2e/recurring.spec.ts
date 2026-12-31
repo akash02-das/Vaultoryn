@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, pickDate, register, test } from "./helpers";
+import { createVault, expectSound, newClient, pickDate, register, test, choose } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");
@@ -58,16 +58,17 @@ test("add a rule, then record, change, skip and undo", async ({ browser }) => {
   await expect(main(page)).toContainText("No rules yet");
   await page.getByRole("link", { name: "Add rule" }).click();
 
-  await page.getByRole("button", { name: "Add rule" }).click();
-  await expect(main(page)).toContainText("Enter a name");
-  await expect(main(page)).toContainText("Choose an account");
-  await expect(main(page)).toContainText("Choose a category");
+  const dialog = page.getByRole("dialog", { name: "Add recurring rule" });
+  await dialog.getByRole("button", { name: "Add rule" }).click();
+  await expect(dialog).toContainText("Enter a name");
+  await expect(dialog).toContainText("Choose an account");
+  await expect(dialog).toContainText("Choose a category");
 
   await page.getByLabel("Name").fill("Rent");
-  await page.getByLabel("Account", { exact: true }).selectOption({ label: "City Bank" });
-  await page.getByLabel("Category").selectOption({ label: "House rent" });
+  await choose(page.getByLabel("Account", { exact: true }), { label: "City Bank" });
+  await choose(page.getByLabel("Category"), { label: "House rent" });
   await page.getByLabel("Amount (BDT)").fill("25,000");
-  await page.getByLabel("Repeats").selectOption("weekly");
+  await choose(page.getByLabel("Repeats"), "weekly");
   await pickDate(page, "First date", day(-7));
   await page.getByRole("button", { name: "Add rule" }).click();
 
@@ -112,8 +113,11 @@ test("add a rule, then record, change, skip and undo", async ({ browser }) => {
   await rows(page, "History").first().getByRole("button", { name: /^Undo/ }).click();
   await expect(rows(page, "History").first()).toContainText("Waiting");
 
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Name").fill("Flat rent");
   await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Flat rent");
+  await page.getByRole("link", { name: "Back to recurring" }).click();
   await expect(rows(page, "Rules")).toContainText("Flat rent");
 
   await rows(page, "Rules").getByRole("link").click();
@@ -133,8 +137,8 @@ test("automatic rules, the dashboard panel, and transfers between currencies", a
   await page.getByRole("link", { name: "Recurring", exact: true }).last().click();
   await page.getByRole("link", { name: "Add rule" }).click();
   await page.getByLabel("Name").fill("Internet");
-  await page.getByLabel("Account", { exact: true }).selectOption({ label: "City Bank" });
-  await page.getByLabel("Category").selectOption({ label: "Internet & mobile" });
+  await choose(page.getByLabel("Account", { exact: true }), { label: "City Bank" });
+  await choose(page.getByLabel("Category"), { label: "Internet & mobile" });
   await page.getByLabel("Amount (BDT)").fill("1200");
   await page.getByLabel(/Record automatically/).check();
   await page.getByRole("button", { name: "Add rule" }).click();
@@ -143,9 +147,9 @@ test("automatic rules, the dashboard panel, and transfers between currencies", a
   expect(await spent(page)).toMatchObject([{ date: day(0), amount: "1200.00" }]);
 
   await page.getByRole("link", { name: "Add rule" }).click();
-  await page.getByLabel("Type").selectOption("transfer");
-  await page.getByLabel("From account").selectOption({ label: "Dollars" });
-  await page.getByLabel("To account").selectOption({ label: "City Bank" });
+  await choose(page.getByLabel("Type"), "transfer");
+  await choose(page.getByLabel("From account"), { label: "Dollars" });
+  await choose(page.getByLabel("To account"), { label: "City Bank" });
   await expect(page.getByLabel(/Record automatically/)).toBeDisabled();
   await page.getByLabel("Name").fill("Send home");
   await page.getByLabel("Amount (USD)").fill("100");
@@ -222,6 +226,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByLabel("Name")).toBeEnabled();
       await shot("recurring-new");
       await page.goto(`/recurring/${id}`);
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
       await expect(page.getByLabel("Name")).toBeEnabled();
       await shot("recurring-edit");
     });

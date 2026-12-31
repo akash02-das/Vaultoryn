@@ -1,5 +1,7 @@
 "use client";
 
+import { AddTransaction } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import {
   ArrowLeftRight,
   ChevronLeft,
@@ -129,10 +131,14 @@ export function TransactionsView(props: { numberFormat: NumberFormat; today: str
               <Zap aria-hidden />
               Quick add
             </Button>
-            <Link href="/transactions/new" className={buttonClass()}>
+            <DialogLink
+              href="/transactions/new"
+              dialog={{ title: "Add transaction", content: <AddTransaction /> }}
+              className={buttonClass()}
+            >
               <Plus aria-hidden />
               Add transaction
-            </Link>
+            </DialogLink>
           </div>
         )}
       </PageHeader>

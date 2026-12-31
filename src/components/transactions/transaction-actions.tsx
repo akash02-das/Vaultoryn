@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialog } from "@/components/ui/form-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,7 @@ type Target = { id: string; resource?: keyof typeof NOUNS };
 export function DeleteTransaction({ id, resource = "transactions" }: Target) {
   const noun = NOUNS[resource];
   const router = useRouter();
+  const dialog = useDialog();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>();
   const [deleted, setDeleted] = useState(false);
@@ -36,7 +38,8 @@ export function DeleteTransaction({ id, resource = "transactions" }: Target) {
     if (!result.ok) return setError(result.message);
     setDeleted(true);
     toast(`${noun} deleted`, { duration: 10_000, action: { label: "Undo", onClick: undo } });
-    router.push("/transactions");
+    if (dialog) dialog.close();
+    else router.push("/transactions");
     router.refresh();
   }
 
@@ -54,6 +57,7 @@ export function DeleteTransaction({ id, resource = "transactions" }: Target) {
 export function RestoreTransaction({ id, resource = "transactions" }: Target) {
   const noun = NOUNS[resource];
   const router = useRouter();
+  const dialog = useDialog();
   const [error, setError] = useState<string>();
   const { mutateAsync, isPending } = useApiMutation();
 
@@ -66,7 +70,8 @@ export function RestoreTransaction({ id, resource = "transactions" }: Target) {
     // A restore can be refused, for example if the account's opening date has moved.
     if (!result.ok) return setError(Object.values(result.fields ?? {})[0] ?? result.message);
     toast.success(`${noun} restored`);
-    router.push("/transactions");
+    if (dialog) dialog.close();
+    else router.push("/transactions");
     router.refresh();
   }
 

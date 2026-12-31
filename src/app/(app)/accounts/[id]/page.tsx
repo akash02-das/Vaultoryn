@@ -1,6 +1,10 @@
+import { AccountForm } from "@/components/accounts/account-form";
+import { accountDefaults } from "@/components/dialogs/defaults";
+import { todayIn } from "@/lib/dates";
+import { AddTransaction } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { ArrowLeftRight, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AccountActivity } from "@/components/accounts/account-activity";
 import { ConvertedBalance } from "@/components/rates/converted-balance";
 import { ArchiveActions } from "@/components/ui/archive-actions";
@@ -30,10 +34,23 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   return (
     <div className="space-y-6">
       <PageHeader title={account.name} back={{ href: "/accounts", label: "Back to accounts" }}>
-        <Link href={`/accounts/${account.id}/edit`} className={buttonClass("secondary")}>
+        <DialogLink
+          href={`/accounts/${account.id}/edit`}
+          dialog={{
+            title: "Edit account",
+            content: (
+              <AccountForm
+                accountId={account.id}
+                today={todayIn(vault.timezone)}
+                defaults={accountDefaults(account)}
+              />
+            ),
+          }}
+          className={buttonClass("secondary")}
+        >
           <Pencil aria-hidden />
           Edit
-        </Link>
+        </DialogLink>
       </PageHeader>
       {account.archived && <p className="text-sm text-warning">This account is archived.</p>}
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
@@ -46,11 +63,29 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <ConvertedBalance accountId={account.id} numberFormat={vault.numberFormat} withRate />
             {!account.archived && (
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={`/transactions/new?account=${account.id}`} className={buttonClass()}>
+                <DialogLink
+                  href={`/transactions/new?account=${account.id}`}
+                  dialog={{
+                    title: "Add transaction",
+                    content: <AddTransaction accountId={account.id} />,
+                  }}
+                  className={buttonClass()}
+                >
                   <Plus aria-hidden />
                   Add transaction
-                </Link>
-                <Link
+                </DialogLink>
+                <DialogLink
+                  dialog={{
+                    title: "Add transaction",
+                    content: (
+                      <AddTransaction
+                        type="transfer"
+                        {...{
+                          [isDebtType(account.type) ? "toAccountId" : "accountId"]: account.id,
+                        }}
+                      />
+                    ),
+                  }}
                   href={`/transactions/new?type=transfer&${isDebtType(account.type) ? "to" : "account"}=${account.id}`}
                   className={buttonClass("secondary")}
                 >
@@ -60,7 +95,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                     : account.type === "loan"
                       ? "Repay loan"
                       : "Transfer"}
-                </Link>
+                </DialogLink>
               </div>
             )}
           </Card>

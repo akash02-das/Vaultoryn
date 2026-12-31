@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input, Select } from "@/components/ui/field";
+import { Combobox, Input, Select } from "@/components/ui/field";
 import type { Account, Category } from "@/lib/api/hooks";
-import { CURRENCIES, CURRENCY_CODES } from "@/lib/money/currencies";
+import { CURRENCY_OPTIONS } from "@/lib/money/currencies";
 
 export const FILTER_KEYS = [
   "type",
@@ -65,62 +65,56 @@ export function Filters(props: {
         <Select
           label="Type"
           value={value("type")}
-          onChange={(e) => change({ type: e.target.value })}
-        >
-          <option value="">All types</option>
-          <option value="expense">Expenses</option>
-          <option value="income">Income</option>
-          <option value="transfer">Transfers</option>
-        </Select>
-        <Select
+          onChange={(type) => change({ type })}
+          options={[
+            { value: "", label: "All types" },
+            { value: "expense", label: "Expenses" },
+            { value: "income", label: "Income" },
+            { value: "transfer", label: "Transfers" },
+          ]}
+        />
+        <Combobox
           label="Account"
           value={value("accountId")}
-          onChange={(e) => change({ accountId: e.target.value })}
-        >
-          <option value="">All accounts</option>
-          {props.accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </Select>
-        <Select
+          onChange={(accountId) => change({ accountId })}
+          options={[
+            { value: "", label: "All accounts" },
+            ...props.accounts.map((a) => ({ value: a.id, label: a.name })),
+          ]}
+        />
+        <Combobox
           label="Category"
           value={value("categoryId")}
-          onChange={(e) => change({ categoryId: e.target.value })}
-        >
-          <option value="">All categories</option>
-          {(["expense", "income"] as const).map((kind) => (
-            <optgroup key={kind} label={kind === "expense" ? "Expenses" : "Income"}>
-              {props.categories
+          onChange={(categoryId) => change({ categoryId })}
+          options={[
+            { value: "", label: "All categories" },
+            ...(["expense", "income"] as const).flatMap((kind) =>
+              props.categories
                 .filter((c) => c.kind === kind)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.parentId ? `— ${c.name}` : c.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </Select>
+                .map((c) => ({
+                  value: c.id,
+                  label: c.parentId ? `— ${c.name}` : c.name,
+                  group: kind === "expense" ? "Expenses" : "Income",
+                })),
+            ),
+          ]}
+        />
         <Select
           label="Sort by"
           value={sort}
           error={errors.sort}
           hint={currency ? undefined : "Choose a currency to sort by amount"}
-          onChange={(e) => {
-            const [by, order] = e.target.value.split("-") as [string, string];
+          onChange={(chosen) => {
+            const [by, order] = chosen.split("-") as [string, string];
             change({ sort: by === "date" ? "" : by, order: order === "desc" ? "" : order });
           }}
-        >
-          <option value="date-desc">Newest first</option>
-          <option value="date-asc">Oldest first</option>
-          <option value="amount-desc" disabled={!currency}>
-            Largest first
-          </option>
-          <option value="amount-asc" disabled={!currency}>
-            Smallest first
-          </option>
-        </Select>
+          options={[
+            { value: "date-desc", label: "Newest first" },
+            { value: "date-asc", label: "Oldest first" },
+            { value: "amount-desc", label: "Largest first", disabled: !currency },
+            { value: "amount-asc", label: "Smallest first", disabled: !currency },
+          ]}
+        />
         <DatePicker
           label="From date"
           max={props.today}
@@ -135,25 +129,19 @@ export function Filters(props: {
           error={errors.to}
           onChange={(to) => change({ to })}
         />
-        <Select
+        <Combobox
           label="Currency"
           value={currency}
-          onChange={(e) =>
+          onChange={(code) =>
             change(
-              e.target.value
-                ? { currency: e.target.value }
+              code
+                ? { currency: code }
                 : // Amounts mean nothing without one.
                   { currency: "", minAmount: "", maxAmount: "", sort: "", order: "" },
             )
           }
-        >
-          <option value="">Any currency</option>
-          {CURRENCY_CODES.map((code) => (
-            <option key={code} value={code}>
-              {code}: {CURRENCIES[code].name}
-            </option>
-          ))}
-        </Select>
+          options={[{ value: "", label: "Any currency" }, ...CURRENCY_OPTIONS]}
+        />
         <div className="grid grid-cols-2 gap-2">
           {(["minAmount", "maxAmount"] as const).map((key) => (
             <DebouncedInput

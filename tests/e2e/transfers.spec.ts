@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register, test } from "./helpers";
+import { createVault, expectSound, newClient, register, test, choose } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");
@@ -39,17 +39,17 @@ test("transfer with a fee, correct it, delete and undo", async ({ browser }) => 
 
   await save(page).click();
   await expect(main(page)).toContainText("Choose an account");
-  await page.getByLabel("From").selectOption(ids.bank!);
-  await page.getByLabel("To", { exact: true }).selectOption(ids.bank!);
+  await choose(page.getByLabel("From"), ids.bank!);
+  await choose(page.getByLabel("To", { exact: true }), ids.bank!);
   await page.getByLabel("Amount (BDT)").fill("2000");
   await save(page).click();
   await expect(main(page)).toContainText("Choose a different account");
 
-  await page.getByLabel("To", { exact: true }).selectOption(ids.cash!);
+  await choose(page.getByLabel("To", { exact: true }), ids.cash!);
   await page.getByLabel("Fee (optional)").fill("15");
   await save(page).click();
   await expect(main(page)).toContainText("Choose a category for the fee");
-  await page.getByLabel("Fee category").selectOption({ label: "Other expenses" });
+  await choose(page.getByLabel("Fee category"), { label: "Other expenses" });
   await save(page).click();
 
   const row = main(page).getByRole("link", { name: /City Bank → Cash/ });
@@ -71,12 +71,14 @@ test("transfer with a fee, correct it, delete and undo", async ({ browser }) => 
   await expect(month).not.toContainText("৳ 2,000.00");
 
   await row.click();
-  await expect(page).toHaveURL(/\/transactions\/transfer\//);
+  await expect(page.getByRole("dialog", { name: "Edit transfer" })).toBeVisible();
   await page.getByLabel("Amount (BDT)").fill("2500");
   await page.getByLabel("Fee (optional)").fill("");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(row).toContainText("৳ 2,500.00");
   await expect(row).not.toContainText("Fee");
+  // The dialog leaves us where we were; deleted items are reached from the full list.
+  await page.goto("/transactions");
 
   const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Transfer deleted" });
   await row.click();
@@ -91,6 +93,9 @@ test("transfer with a fee, correct it, delete and undo", async ({ browser }) => 
   await page.getByRole("link", { name: "Show deleted" }).click();
   await row.click();
   await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(row).toHaveCount(0);
+  await page.goto("/transactions");
   await expect(row).toBeVisible();
 });
 
@@ -98,8 +103,8 @@ test("pay a card, exchange currency, and keep the newest first", async ({ browse
   const { page, ids } = await freshUser(browser, "tf-card@example.test");
   await page.goto(`/accounts/${ids.card}`);
   await page.getByRole("link", { name: "Pay this card" }).click();
-  await expect(page.getByLabel("To", { exact: true })).toHaveValue(ids.card!);
-  await page.getByLabel("From").selectOption(ids.bank!);
+  await expect(page.getByLabel("To", { exact: true })).toHaveAttribute("data-value", ids.card!);
+  await choose(page.getByLabel("From"), ids.bank!);
   await page.getByLabel("Amount (BDT)").fill("3000");
   await save(page).click();
   await expect(main(page)).toContainText("Visa");
@@ -107,8 +112,8 @@ test("pay a card, exchange currency, and keep the newest first", async ({ browse
   await expect(balance(page)).toContainText("৳ 0.00");
 
   await page.goto("/transactions/new?type=transfer");
-  await page.getByLabel("From").selectOption(ids.bank!);
-  await page.getByLabel("To", { exact: true }).selectOption(ids.dollars!);
+  await choose(page.getByLabel("From"), ids.bank!);
+  await choose(page.getByLabel("To", { exact: true }), ids.dollars!);
   await page.getByLabel("Amount (BDT)").fill("1200");
   await save(page).click();
   await expect(main(page)).toContainText("Enter an amount");
@@ -122,16 +127,16 @@ test("pay a card, exchange currency, and keep the newest first", async ({ browse
   await main(page)
     .getByRole("link", { name: /City Bank → Dollars/ })
     .click();
-  await page.getByLabel("To", { exact: true }).selectOption(ids.cash!);
+  await choose(page.getByLabel("To", { exact: true }), ids.cash!);
   await expect(page.getByLabel("Amount received (USD)")).toHaveCount(0);
-  await page.getByLabel("To", { exact: true }).selectOption(ids.dollars!);
+  await choose(page.getByLabel("To", { exact: true }), ids.dollars!);
   await expect(page.getByLabel("Amount received (USD)")).toHaveValue("10.00");
 
   // An expense recorded after the transfers on the same day sits above them.
   await page.goto("/transactions/new");
-  await page.getByLabel("Account").selectOption(ids.cash!);
+  await choose(page.getByLabel("Account"), ids.cash!);
   await page.getByLabel("Amount (BDT)").fill("5");
-  await page.getByLabel("Category").selectOption({ label: "Food" });
+  await choose(page.getByLabel("Category"), { label: "Food" });
   await save(page).click();
   const rows = main(page).getByRole("listitem");
   await expect(rows).toHaveCount(3);
@@ -151,7 +156,7 @@ test("nothing can be chosen before the page is ready to keep it", async ({ brows
   await page.goto("/transactions/new?type=transfer", { waitUntil: "commit" });
   await expect(page.getByLabel("From")).toBeDisabled();
   release();
-  await page.getByLabel("From").selectOption(ids.bank!);
+  await choose(page.getByLabel("From"), ids.bank!);
   await expect(page.getByLabel("Amount (BDT)")).toBeVisible();
 });
 
@@ -173,12 +178,12 @@ for (const colorScheme of ["light", "dark"] as const) {
         "W".repeat(60),
       );
       await page.goto("/transactions/new?type=transfer");
-      await page.getByLabel("From").selectOption(ids.bank!);
-      await page.getByLabel("To", { exact: true }).selectOption(ids.dollars!);
+      await choose(page.getByLabel("From"), ids.bank!);
+      await choose(page.getByLabel("To", { exact: true }), ids.dollars!);
       await page.getByLabel("Amount (BDT)").fill("90000000000000000");
       await page.getByLabel("Amount received (USD)").fill("90000000000000000");
       await page.getByLabel("Fee (optional)").fill("90000000000000000");
-      await page.getByLabel("Fee category").selectOption({ label: "Food" });
+      await choose(page.getByLabel("Fee category"), { label: "Food" });
       await expectSound(page);
       await save(page).click();
       await expect(page).toHaveURL(/\/transactions$/);
@@ -187,7 +192,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await main(page).getByRole("listitem").getByRole("link").click();
       await expectSound(page);
       await page.getByRole("button", { name: "Delete" }).click();
-      await expect(page).toHaveURL(/\/transactions$/);
+      await expect(page.getByRole("dialog")).toBeHidden();
       await page.goto("/transactions?deleted=true");
       await main(page).getByRole("listitem").getByRole("link").click();
       await expectSound(page);

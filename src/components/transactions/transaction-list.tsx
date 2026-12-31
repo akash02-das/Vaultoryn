@@ -1,5 +1,6 @@
+import { EditActivity } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { ArrowLeftRight } from "lucide-react";
-import Link from "next/link";
 import { CategoryGlyph } from "@/components/categories/appearance";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
@@ -139,9 +140,16 @@ export function TransactionRows(props: Props) {
                 {content}
               </label>
             ) : (
-              <Link href={href} className={row}>
+              <DialogLink
+                href={href}
+                className={row}
+                dialog={{
+                  title: `${item.deleted ? "Deleted" : "Edit"} ${isTransfer(item) ? "transfer" : item.type}`,
+                  content: <EditActivity item={item} />,
+                }}
+              >
                 {content}
-              </Link>
+              </DialogLink>
             )}
           </li>
         );

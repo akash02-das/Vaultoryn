@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { emailedLink, newClient, register, test } from "./helpers";
+import { emailedLink, newClient, register, test, choose } from "./helpers";
 
 test("two people get separate vaults", async ({ browser }) => {
   const rahim = await newClient(browser);
@@ -14,8 +14,8 @@ test("two people get separate vaults", async ({ browser }) => {
 
   const nimali = await newClient(browser);
   await register(nimali, "Nimali Perera", "nimali@example.test");
-  await nimali.getByLabel("Base currency").selectOption("LKR");
-  await nimali.getByLabel("Number format").selectOption("international");
+  await choose(nimali.getByLabel("Base currency"), "LKR");
+  await choose(nimali.getByLabel("Number format"), "international");
   await nimali.getByLabel("Vault name").fill("Nimali's vault");
   await nimali.getByRole("button", { name: "Create vault" }).click();
   await expect(nimali.getByText("Nimali's vault")).toBeVisible();

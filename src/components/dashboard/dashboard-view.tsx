@@ -1,5 +1,7 @@
 "use client";
 
+import { AddTransaction } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -124,10 +126,14 @@ export function DashboardView({ numberFormat }: { numberFormat: NumberFormat }) 
     <div className="space-y-6">
       <PageHeader title="Dashboard" description={formatMonth(month, true)}>
         {accounts.data.length > 0 && (
-          <Link href="/transactions/new" className={buttonClass()}>
+          <DialogLink
+            href="/transactions/new"
+            className={buttonClass()}
+            dialog={{ title: "Add transaction", content: <AddTransaction /> }}
+          >
             <Plus aria-hidden />
             Add transaction
-          </Link>
+          </DialogLink>
         )}
       </PageHeader>
 

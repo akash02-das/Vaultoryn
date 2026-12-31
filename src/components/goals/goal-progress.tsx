@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { AddTransaction } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { useState } from "react";
 import { toast } from "sonner";
 import { GoalFigures } from "@/components/goals/goal-figures";
@@ -30,12 +31,16 @@ export function GoalProgress({ id, numberFormat }: { id: string; numberFormat: N
       </Card>
       {data.accountId ? (
         !data.archived && (
-          <Link
+          <DialogLink
             href={`/transactions/new?type=transfer&to=${data.accountId}`}
+            dialog={{
+              title: "Add transaction",
+              content: <AddTransaction type="transfer" toAccountId={data.accountId} />,
+            }}
             className={buttonClass("secondary")}
           >
             Transfer money into the account
-          </Link>
+          </DialogLink>
         )
       ) : (
         <Contributions goal={data} numberFormat={numberFormat} />
@@ -105,11 +110,12 @@ function Contributions({ goal, numberFormat }: { goal: GoalDetail; numberFormat:
           <Select
             label="What happened"
             value={direction}
-            onChange={(e) => setDirection(e.target.value as "add" | "take")}
-          >
-            <option value="add">I set money aside</option>
-            <option value="take">I took some back</option>
-          </Select>
+            onChange={(value) => setDirection(value as "add" | "take")}
+            options={[
+              { value: "add", label: "I set money aside" },
+              { value: "take", label: "I took some back" },
+            ]}
+          />
           <Input
             label={`Amount (${goal.currency})`}
             inputMode="decimal"

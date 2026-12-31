@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/field";
+import { Combobox, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { useApiMutation, usePayees, type Account, type Category } from "@/lib/api/hooks";
 
@@ -106,36 +106,25 @@ export function QuickAdd(props: { accounts: Account[]; categories: Category[] })
             error={errors.amount}
             onChange={(e) => set({ amount: e.target.value })}
           />
-          <Select
+          <Combobox
             label="Account"
+            placeholder="Choose an account"
             value={values.accountId}
             error={errors.accountId ?? errors.date}
-            onChange={(e) => set({ accountId: e.target.value })}
-          >
-            <option value="" disabled>
-              Choose an account
-            </option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
-          <Select
+            onChange={(accountId) => set({ accountId })}
+            options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+          />
+          <Combobox
             label="Category"
+            placeholder="Choose a category"
             value={values.categoryId}
             error={errors.categoryId}
-            onChange={(e) => set({ categoryId: e.target.value })}
-          >
-            <option value="" disabled>
-              Choose a category
-            </option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.parentId ? `— ${c.name}` : c.name}
-              </option>
-            ))}
-          </Select>
+            onChange={(categoryId) => set({ categoryId })}
+            options={categories.map((c) => ({
+              value: c.id,
+              label: c.parentId ? `— ${c.name}` : c.name,
+            }))}
+          />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">

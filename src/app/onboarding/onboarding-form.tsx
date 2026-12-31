@@ -6,10 +6,10 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, FormSelect, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { apiRequest } from "@/lib/api/client";
-import { CURRENCIES, CURRENCY_CODES, DEFAULT_CURRENCY } from "@/lib/money/currencies";
+import { CURRENCIES, CURRENCY_OPTIONS, DEFAULT_CURRENCY } from "@/lib/money/currencies";
 import { formatMoney } from "@/lib/money/format";
 import { createVaultSchema, type CreateVaultInput } from "@/modules/vaults/validation";
 
@@ -47,17 +47,21 @@ export function OnboardingForm() {
     <form method="post" onSubmit={submit} noValidate className="space-y-4">
       {error && <Notice tone="error">{error}</Notice>}
       <Input label="Vault name" error={errors.name?.message} {...form.register("name")} />
-      <Select label="Base currency" {...form.register("baseCurrency")}>
-        {CURRENCY_CODES.map((code) => (
-          <option key={code} value={code}>
-            {code}: {CURRENCIES[code].name}
-          </option>
-        ))}
-      </Select>
-      <Select label="Number format" {...form.register("numberFormat")}>
-        <option value="south_asian">South Asian (lakh, crore)</option>
-        <option value="international">International (thousand, million)</option>
-      </Select>
+      <FormCombobox
+        control={form.control}
+        name="baseCurrency"
+        label="Base currency"
+        options={CURRENCY_OPTIONS}
+      />
+      <FormSelect
+        control={form.control}
+        name="numberFormat"
+        label="Number format"
+        options={[
+          { value: "south_asian", label: "South Asian (lakh, crore)" },
+          { value: "international", label: "International (thousand, million)" },
+        ]}
+      />
       <p className="text-sm text-muted-foreground">
         Preview:{" "}
         <span className="tabular-nums text-foreground">

@@ -1,19 +1,18 @@
 "use client";
 
+import { FormActions, useDialog, useUnsavedChanges } from "@/components/ui/form-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button, buttonClass } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useApiMutation } from "@/lib/api/hooks";
-import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/money/currencies";
+import { CURRENCY_CODES, CURRENCY_OPTIONS, type CurrencyCode } from "@/lib/money/currencies";
 import { parseAmount } from "@/lib/money/parse";
 
 export type GoalValues = {
@@ -56,6 +55,7 @@ export function GoalForm(props: {
   goalId?: string;
 }) {
   const router = useRouter();
+  const dialog = useDialog();
   const { mutateAsync } = useApiMutation<{ id: string }>();
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -65,6 +65,7 @@ export function GoalForm(props: {
     defaultValues: props.defaults,
   });
   const { errors, isSubmitting } = form.formState;
+  useUnsavedChanges(form.formState.isDirty);
   const [currency, targetDate, accountId] = useWatch({
     control: form.control,
     name: ["currency", "targetDate", "accountId"],
@@ -84,12 +85,9 @@ export function GoalForm(props: {
     });
     if (result.ok) {
       toast.success(editing ? "Changes saved" : "Goal added");
-      if (editing) {
-        form.reset(values);
-      } else {
-        setSaved(true);
-        router.push("/goals");
-      }
+      setSaved(true);
+      if (dialog) dialog.close();
+      else router.push("/goals");
       router.refresh();
       return;
     }
@@ -116,47 +114,43 @@ export function GoalForm(props: {
           error={errors.targetAmount?.message}
           {...form.register("targetAmount")}
         />
-        <Select label="Currency" error={errors.currency?.message} {...form.register("currency")}>
-          {CURRENCY_CODES.map((code) => (
-            <option key={code} value={code}>
-              {code}: {CURRENCIES[code].name}
-            </option>
-          ))}
-        </Select>
+        <FormCombobox
+          control={form.control}
+          name="currency"
+          label="Currency"
+          options={CURRENCY_OPTIONS}
+        />
         <DatePicker
           label="Target date (optional)"
           clearable
           value={targetDate}
           hint="Needed to work out a monthly amount"
           error={errors.targetDate?.message}
-          onChange={(value) => form.setValue("targetDate", value, { shouldValidate: true })}
+          onChange={(value) =>
+            form.setValue("targetDate", value, { shouldDirty: true, shouldValidate: true })
+          }
         />
-        <Select
+        <FormCombobox
+          control={form.control}
+          name="accountId"
           label="Saved in an account?"
-          error={errors.accountId?.message}
           hint={
             accountId
               ? "The account's balance counts as saved. Move money into it to make progress."
               : "Without one, you record what you set aside on the goal."
           }
-          {...form.register("accountId")}
-        >
-          <option value="">No</option>
-          {props.accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.label}
-            </option>
-          ))}
-        </Select>
+          options={[
+            { value: "", label: "No" },
+            ...props.accounts.map((a) => ({ value: a.id, label: a.label })),
+          ]}
+        />
         <Input label="Notes (optional)" error={errors.notes?.message} {...form.register("notes")} />
-        <div className="flex justify-end gap-2">
-          <Link href="/goals" className={buttonClass("secondary")}>
-            Cancel
-          </Link>
-          <Button type="submit" disabled={isSubmitting || saved}>
-            {editing ? "Save changes" : "Add goal"}
-          </Button>
-        </div>
+        <FormActions
+          submit={editing ? "Save changes" : "Add goal"}
+          busy={isSubmitting}
+          done={saved}
+          cancelHref="/goals"
+        />
       </ReadyFieldset>
     </form>
   );

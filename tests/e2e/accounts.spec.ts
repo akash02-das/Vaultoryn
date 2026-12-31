@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register, test } from "./helpers";
+import { createVault, expectSound, newClient, register, test, choose } from "./helpers";
 
 async function freshUser(
   browser: Parameters<typeof newClient>[0],
@@ -17,8 +17,8 @@ type Fields = { name: string; type: string; amount?: string; currency?: string }
 
 async function fill(page: Page, { name, type, amount, currency }: Fields) {
   await page.getByLabel("Account name").fill(name);
-  await page.getByLabel("Type").selectOption(type);
-  if (currency) await page.getByLabel("Currency").selectOption(currency);
+  await choose(page.getByLabel("Type"), type);
+  if (currency) await choose(page.getByLabel("Currency"), currency);
   if (amount) await page.getByLabel(/Opening balance|Amount you owe/).fill(amount);
 }
 

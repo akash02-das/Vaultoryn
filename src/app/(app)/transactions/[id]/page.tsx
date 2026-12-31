@@ -1,3 +1,4 @@
+import { transactionDefaults } from "@/components/dialogs/defaults";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -56,18 +57,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
               })}
               transactionId={transaction.id}
               today={todayIn(vault.timezone)}
-              defaults={{
-                type: transaction.type,
-                date: transaction.date,
-                accountId: transaction.accountId,
-                categoryId: transaction.categoryId,
-                amount: transaction.amount,
-                refund: transaction.refund,
-                originalCurrency: transaction.originalCurrency ?? "",
-                originalAmount: transaction.originalAmount ?? "",
-                payee: transaction.payee ?? "",
-                notes: transaction.notes ?? "",
-              }}
+              defaults={transactionDefaults(transaction)}
             />
           </Card>
           <DeleteTransaction id={transaction.id} />

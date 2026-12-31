@@ -1,3 +1,4 @@
+import { newGoal } from "@/components/dialogs/defaults";
 import type { Metadata } from "next";
 import { GoalForm } from "@/components/goals/goal-form";
 import { Card } from "@/components/ui/card";
@@ -18,14 +19,7 @@ export default async function NewGoalPage() {
         <GoalForm
           accounts={await savingAccounts(user.id)}
           today={todayIn(vault.timezone)}
-          defaults={{
-            name: "",
-            targetAmount: "",
-            currency: vault.baseCurrency as CurrencyCode,
-            targetDate: "",
-            accountId: "",
-            notes: "",
-          }}
+          defaults={newGoal(vault.baseCurrency as CurrencyCode)}
         />
       </Card>
     </div>

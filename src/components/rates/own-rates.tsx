@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { ListSkeleton, LoadError } from "@/components/ui/query-state";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useApiMutation, useOwnRates, type OwnRate } from "@/lib/api/hooks";
 import { formatDate } from "@/lib/format-date";
-import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/money/currencies";
+import { CURRENCY_OPTIONS, type CurrencyCode } from "@/lib/money/currencies";
 import { setRateSchema } from "@/modules/rates/validation";
 
 type Values = z.input<typeof setRateSchema>;
@@ -63,13 +63,12 @@ export function OwnRates(props: { base: CurrencyCode; today: string; currency: C
       {error && <Notice tone="error">{error}</Notice>}
       <form method="post" onSubmit={submit} noValidate>
         <ReadyFieldset className="grid gap-4 sm:grid-cols-3">
-          <Select label="Currency" error={errors.currency?.message} {...form.register("currency")}>
-            {CURRENCY_CODES.filter((code) => code !== props.base).map((code) => (
-              <option key={code} value={code}>
-                {code}: {CURRENCIES[code].name}
-              </option>
-            ))}
-          </Select>
+          <FormCombobox
+            control={form.control}
+            name="currency"
+            label="Currency"
+            options={CURRENCY_OPTIONS.filter((o) => o.value !== props.base)}
+          />
           <Input
             label={`1 ${currency} in ${props.base}`}
             inputMode="decimal"
@@ -82,7 +81,9 @@ export function OwnRates(props: { base: CurrencyCode; today: string; currency: C
             max={props.today}
             value={date ?? props.today}
             error={errors.date?.message}
-            onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
+            onChange={(value) =>
+              form.setValue("date", value, { shouldDirty: true, shouldValidate: true })
+            }
           />
           <div className="flex justify-end sm:col-span-3">
             <Button type="submit" disabled={isSubmitting}>

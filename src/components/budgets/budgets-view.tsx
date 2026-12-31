@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Copy, Pencil, Target } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Pencil, Plus, Target } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -9,8 +9,9 @@ import { Progress, STATUS_LABEL } from "@/components/budgets/progress";
 import { StartDay } from "@/components/budgets/start-day";
 import { CategoryGlyph } from "@/components/categories/appearance";
 import { Button, buttonClass } from "@/components/ui/button";
-import { Card, Panel } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { useOpenDialog } from "@/components/ui/form-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
@@ -29,7 +30,7 @@ export function BudgetsView(props: {
   const budgets = useBudgets(props.month);
   const categories = useCategories();
   const { mutateAsync, isPending } = useApiMutation<{ copied: number }>();
-  const [editingId, setEditingId] = useState<string>();
+  const openDialog = useOpenDialog();
   const [error, setError] = useState<string>();
   const data = budgets.data;
 
@@ -59,7 +60,20 @@ export function BudgetsView(props: {
     <Money value={value} currency={data.currency} numberFormat={props.numberFormat} />
   );
   const { period, totals } = data;
-  const editing = data.budgets.find((b) => b.id === editingId);
+  // Without one, the form adds a new budget.
+  const openForm = (editing?: Budget) =>
+    openDialog({
+      title: editing ? `Edit ${editing.name}` : "Add a budget",
+      content: (
+        <BudgetForm
+          month={data.month}
+          currency={data.currency}
+          categories={categories.data}
+          budgets={data.budgets}
+          editing={editing}
+        />
+      ),
+    });
   const available = fromDecimalString(totals.limit) + fromDecimalString(totals.carried);
   const spent = fromDecimalString(totals.spent);
   const percent = available > 0n && spent > 0n ? Number((spent * 100n) / available) : 0;
@@ -89,10 +103,16 @@ export function BudgetsView(props: {
   return (
     <div className="space-y-6">
       <PageHeader title="Budgets" description="Monthly limits, and how you are doing.">
-        <Button variant="secondary" disabled={isPending} onClick={copy}>
-          <Copy aria-hidden />
-          Copy last month
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" disabled={isPending} onClick={copy}>
+            <Copy aria-hidden />
+            Copy last month
+          </Button>
+          <Button onClick={() => openForm()}>
+            <Plus aria-hidden />
+            New budget
+          </Button>
+        </div>
       </PageHeader>
 
       <nav aria-label="Budget month" className="flex items-center justify-between gap-3">
@@ -223,7 +243,7 @@ export function BudgetsView(props: {
                       )}
                     </p>
                     <div className="flex justify-end gap-2">
-                      <Button variant="secondary" onClick={() => setEditingId(budget.id)}>
+                      <Button variant="secondary" onClick={() => openForm(budget)}>
                         <Pencil aria-hidden />
                         Edit<span className="sr-only"> {budget.name}</span>
                       </Button>
@@ -243,18 +263,6 @@ export function BudgetsView(props: {
           )}
         </div>
         <div className="min-w-0 space-y-6">
-          <Panel title={editing ? `Edit ${editing.name}` : "Add a budget"}>
-            <BudgetForm
-              // Starts afresh for another budget or month.
-              key={`${data.month}:${editing?.id ?? ""}`}
-              month={data.month}
-              currency={data.currency}
-              categories={categories.data}
-              budgets={data.budgets}
-              editing={editing}
-              onDone={() => setEditingId(undefined)}
-            />
-          </Panel>
           <StartDay key={props.startDay} current={props.startDay} />
         </div>
       </div>

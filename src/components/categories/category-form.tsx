@@ -1,16 +1,15 @@
 "use client";
 
+import { FormActions, useDialog, useUnsavedChanges } from "@/components/ui/form-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { Button, buttonClass } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { useApiMutation } from "@/lib/api/hooks";
 import {
@@ -49,6 +48,7 @@ export function CategoryForm(props: {
   hasChildren?: boolean;
 }) {
   const router = useRouter();
+  const dialog = useDialog();
   const { mutateAsync } = useApiMutation();
   const [error, setError] = useState<string>();
   const form = useForm<Values>({
@@ -57,6 +57,7 @@ export function CategoryForm(props: {
   });
   const { errors, isSubmitting } = form.formState;
   const list = `/settings/categories?kind=${props.kind}`;
+  useUnsavedChanges(form.formState.isDirty);
 
   const submit = form.handleSubmit(async ({ parentId, name, icon, color }) => {
     setError(undefined);
@@ -68,7 +69,8 @@ export function CategoryForm(props: {
     );
     if (result.ok) {
       toast.success(props.categoryId ? "Category saved" : "Category added");
-      router.push(list);
+      if (dialog) dialog.close();
+      else router.push(list);
       router.refresh();
       return;
     }
@@ -83,23 +85,19 @@ export function CategoryForm(props: {
       <ReadyFieldset className="space-y-5">
         {error && <Notice tone="error">{error}</Notice>}
         <Input label="Category name" error={errors.name?.message} {...form.register("name")} />
-        <Select
+        <FormCombobox
+          control={form.control}
+          name="parentId"
           label="Inside"
           disabled={props.hasChildren}
           hint={
             props.hasChildren ? "It has subcategories, so it stays at the top level" : undefined
           }
-          error={errors.parentId?.message}
-          // `disabled` on the element only: React Hook Form would otherwise drop the value.
-          {...form.register("parentId")}
-        >
-          <option value="">Nothing (top level)</option>
-          {props.parents.map((parent) => (
-            <option key={parent.id} value={parent.id}>
-              {parent.name}
-            </option>
-          ))}
-        </Select>
+          options={[
+            { value: "", label: "Nothing (top level)" },
+            ...props.parents.map((parent) => ({ value: parent.id, label: parent.name })),
+          ]}
+        />
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Icon</legend>
           <div className="flex flex-wrap gap-2">
@@ -140,14 +138,11 @@ export function CategoryForm(props: {
             ))}
           </div>
         </fieldset>
-        <div className="flex justify-end gap-2">
-          <Link href={list} className={buttonClass("secondary")}>
-            Cancel
-          </Link>
-          <Button type="submit" disabled={isSubmitting}>
-            {props.categoryId ? "Save changes" : "Add category"}
-          </Button>
-        </div>
+        <FormActions
+          submit={props.categoryId ? "Save changes" : "Add category"}
+          busy={isSubmitting}
+          cancelHref={list}
+        />
       </ReadyFieldset>
     </form>
   );

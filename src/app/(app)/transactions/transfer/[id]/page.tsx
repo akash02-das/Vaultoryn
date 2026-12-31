@@ -1,3 +1,4 @@
+import { transferDefaults } from "@/components/dialogs/defaults";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -60,17 +61,7 @@ export default async function TransferPage({ params }: { params: Promise<{ id: s
               categories={options.categories.filter((c) => c.kind === "expense")}
               transferId={transfer.id}
               today={todayIn(vault.timezone)}
-              defaults={{
-                date: transfer.date,
-                fromAccountId: transfer.fromAccountId,
-                toAccountId: transfer.toAccountId,
-                amount: transfer.amount,
-                receivedAmount:
-                  transfer.currency === transfer.receivedCurrency ? "" : transfer.receivedAmount,
-                feeAmount: transfer.feeAmount ?? "",
-                feeCategoryId: transfer.feeCategoryId ?? "",
-                notes: transfer.notes ?? "",
-              }}
+              defaults={transferDefaults(transfer)}
             />
           </Card>
           <DeleteTransaction id={transfer.id} resource="transfers" />

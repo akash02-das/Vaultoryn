@@ -1,16 +1,15 @@
 "use client";
 
+import { FormActions, useDialog, useUnsavedChanges } from "@/components/ui/form-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button, buttonClass } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { useApiMutation } from "@/lib/api/hooks";
 import type { CurrencyCode } from "@/lib/money/currencies";
@@ -88,6 +87,7 @@ export function TransferForm(props: {
   transferId?: string;
 }) {
   const router = useRouter();
+  const dialog = useDialog();
   const { mutateAsync } = useApiMutation();
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -99,6 +99,7 @@ export function TransferForm(props: {
     defaultValues: props.defaults,
   });
   const { errors, isSubmitting } = form.formState;
+  useUnsavedChanges(form.formState.isDirty);
   const [fromId, toId, feeAmount, date] = useWatch({
     control: form.control,
     name: ["fromAccountId", "toAccountId", "feeAmount", "date"],
@@ -141,7 +142,8 @@ export function TransferForm(props: {
     if (result.ok) {
       setSaved(true);
       toast.success(editing ? "Changes saved" : "Transfer saved");
-      router.push("/transactions");
+      if (dialog) dialog.close();
+      else router.push("/transactions");
       router.refresh();
       return;
     }
@@ -156,25 +158,16 @@ export function TransferForm(props: {
     if (invalid.length === 0) setError(result.message);
   });
 
-  const accountSelect = (side: "from" | "to") => {
-    const field = side === "from" ? "fromAccountId" : "toAccountId";
-    return (
-      <Select
-        label={side === "from" ? "From" : "To"}
-        error={errors[field]?.message}
-        {...form.register(field, { onChange: (e) => accountChanged(side, e.target.value) })}
-      >
-        <option value="" disabled>
-          Choose an account
-        </option>
-        {props.accounts.map((account) => (
-          <option key={account.id} value={account.id}>
-            {account.label}
-          </option>
-        ))}
-      </Select>
-    );
-  };
+  const accountSelect = (side: "from" | "to") => (
+    <FormCombobox
+      control={form.control}
+      name={side === "from" ? "fromAccountId" : "toAccountId"}
+      label={side === "from" ? "From" : "To"}
+      placeholder="Choose an account"
+      options={props.accounts.map((a) => ({ value: a.id, label: a.label }))}
+      onChange={(id) => accountChanged(side, id)}
+    />
+  );
 
   return (
     <form method="post" onSubmit={submit} noValidate>
@@ -205,7 +198,9 @@ export function TransferForm(props: {
           max={props.today}
           value={date}
           error={errors.date?.message}
-          onChange={(value) => form.setValue("date", value, { shouldValidate: true })}
+          onChange={(value) =>
+            form.setValue("date", value, { shouldDirty: true, shouldValidate: true })
+          }
         />
         <Input
           label="Fee (optional)"
@@ -216,30 +211,21 @@ export function TransferForm(props: {
           {...form.register("feeAmount")}
         />
         {feeAmount.trim() && (
-          <Select
+          <FormCombobox
+            control={form.control}
+            name="feeCategoryId"
             label="Fee category"
-            error={errors.feeCategoryId?.message}
-            {...form.register("feeCategoryId")}
-          >
-            <option value="" disabled>
-              Choose a category
-            </option>
-            {props.categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.label}
-              </option>
-            ))}
-          </Select>
+            placeholder="Choose a category"
+            options={props.categories.map((c) => ({ value: c.id, label: c.label }))}
+          />
         )}
         <Input label="Notes (optional)" error={errors.notes?.message} {...form.register("notes")} />
-        <div className="flex justify-end gap-2">
-          <Link href="/transactions" className={buttonClass("secondary")}>
-            Cancel
-          </Link>
-          <Button type="submit" disabled={isSubmitting || saved}>
-            {editing ? "Save changes" : "Save"}
-          </Button>
-        </div>
+        <FormActions
+          submit={editing ? "Save changes" : "Save"}
+          busy={isSubmitting}
+          done={saved}
+          cancelHref="/transactions"
+        />
       </ReadyFieldset>
     </form>
   );

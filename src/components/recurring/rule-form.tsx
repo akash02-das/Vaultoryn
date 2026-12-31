@@ -1,7 +1,7 @@
 "use client";
 
+import { FormActions, useDialog, useUnsavedChanges } from "@/components/ui/form-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -9,9 +9,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { UNITS } from "@/components/recurring/describe";
 import type { AccountOption, CategoryOption } from "@/components/transactions/transaction-form";
-import { Button, buttonClass } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, FormSelect, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useApiMutation } from "@/lib/api/hooks";
@@ -118,6 +117,7 @@ export function RuleForm(props: {
   ruleId?: string;
 }) {
   const router = useRouter();
+  const dialog = useDialog();
   const { mutateAsync } = useApiMutation();
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -128,6 +128,7 @@ export function RuleForm(props: {
     defaultValues: props.defaults,
   });
   const { errors, isSubmitting } = form.formState;
+  useUnsavedChanges(form.formState.isDirty);
   const [type, accountId, toAccountId, feeAmount, frequency, startDate, endDate] = useWatch({
     control: form.control,
     name: ["type", "accountId", "toAccountId", "feeAmount", "frequency", "startDate", "endDate"],
@@ -172,7 +173,8 @@ export function RuleForm(props: {
     if (result.ok) {
       setSaved(true);
       toast.success(editing ? "Changes saved" : "Rule added");
-      router.push("/recurring");
+      if (dialog) dialog.close();
+      else router.push("/recurring");
       router.refresh();
       return;
     }
@@ -181,28 +183,8 @@ export function RuleForm(props: {
     if (invalid.length === 0) setError(result.message);
   });
 
-  const accountOptions = (
-    <>
-      <option value="" disabled>
-        Choose an account
-      </option>
-      {props.accounts.map((account) => (
-        <option key={account.id} value={account.id}>
-          {account.label}
-        </option>
-      ))}
-    </>
-  );
-  const categoryOptions = (empty: string) => (
-    <>
-      <option value="">{empty}</option>
-      {categories.map((category) => (
-        <option key={category.id} value={category.id}>
-          {category.label}
-        </option>
-      ))}
-    </>
-  );
+  const accounts = props.accounts.map((a) => ({ value: a.id, label: a.label }));
+  const categoryOptions = categories.map((c) => ({ value: c.id, label: c.label }));
 
   return (
     <form method="post" onSubmit={submit} noValidate>
@@ -215,47 +197,40 @@ export function RuleForm(props: {
           error={errors.name?.message}
           {...form.register("name")}
         />
-        <Select
+        <FormSelect
+          control={form.control}
+          name="type"
           label="Type"
-          {...form.register("type", {
-            // A category of one kind does not fit another.
-            onChange: () => {
-              form.setValue("categoryId", "");
-              form.clearErrors("categoryId");
-            },
-          })}
-        >
-          {RULE_TYPES.map((value) => (
-            <option key={value} value={value}>
-              {TYPE_LABELS[value]}
-            </option>
-          ))}
-        </Select>
-        <Select
+          options={RULE_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          // A category of one kind does not fit another.
+          onChange={() => {
+            form.setValue("categoryId", "");
+            form.clearErrors("categoryId");
+          }}
+        />
+        <FormCombobox
+          control={form.control}
+          name="accountId"
           label={transfer ? "From account" : "Account"}
-          error={errors.accountId?.message}
-          {...form.register("accountId")}
-        >
-          {accountOptions}
-        </Select>
+          placeholder="Choose an account"
+          options={accounts}
+        />
         {transfer ? (
-          <Select
+          <FormCombobox
+            control={form.control}
+            name="toAccountId"
             label="To account"
-            error={errors.toAccountId?.message}
-            {...form.register("toAccountId")}
-          >
-            {accountOptions}
-          </Select>
+            placeholder="Choose an account"
+            options={accounts}
+          />
         ) : (
-          <Select
-            // Remounted with the type, so the list never shows a choice from the other kind.
-            key={type}
+          <FormCombobox
+            control={form.control}
+            name="categoryId"
             label="Category"
-            error={errors.categoryId?.message}
-            {...form.register("categoryId")}
-          >
-            {categoryOptions("Choose a category")}
-          </Select>
+            placeholder="Choose a category"
+            options={categoryOptions}
+          />
         )}
         <Input
           label={currency ? `Amount (${currency})` : "Amount"}
@@ -284,24 +259,26 @@ export function RuleForm(props: {
               {...form.register("feeAmount")}
             />
             {feeAmount.trim() && (
-              <Select
+              <FormCombobox
+                control={form.control}
+                name="feeCategoryId"
                 label="Fee category"
-                error={errors.feeCategoryId?.message}
-                {...form.register("feeCategoryId")}
-              >
-                {categoryOptions("Choose a category")}
-              </Select>
+                placeholder="Choose a category"
+                options={categoryOptions}
+              />
             )}
           </>
         )}
         <div className="grid grid-cols-[1fr_8rem] items-start gap-3">
-          <Select label="Repeats" error={errors.frequency?.message} {...form.register("frequency")}>
-            {FREQUENCIES.map((value) => (
-              <option key={value} value={value}>
-                {value[0]!.toUpperCase() + value.slice(1)}
-              </option>
-            ))}
-          </Select>
+          <FormSelect
+            control={form.control}
+            name="frequency"
+            label="Repeats"
+            options={FREQUENCIES.map((value) => ({
+              value,
+              label: value[0]!.toUpperCase() + value.slice(1),
+            }))}
+          />
           <Input
             label={`Every (${UNITS[frequency]}s)`}
             inputMode="numeric"
@@ -315,14 +292,18 @@ export function RuleForm(props: {
           value={startDate}
           hint={shortMonths ? "Shorter months use their last day" : undefined}
           error={errors.startDate?.message}
-          onChange={(value) => form.setValue("startDate", value, { shouldValidate: true })}
+          onChange={(value) =>
+            form.setValue("startDate", value, { shouldDirty: true, shouldValidate: true })
+          }
         />
         <DatePicker
           label="Last date (optional)"
           clearable
           value={endDate}
           error={errors.endDate?.message}
-          onChange={(value) => form.setValue("endDate", value, { shouldValidate: true })}
+          onChange={(value) =>
+            form.setValue("endDate", value, { shouldDirty: true, shouldValidate: true })
+          }
         />
         {!transfer && (
           <Input
@@ -349,14 +330,12 @@ export function RuleForm(props: {
           </span>
         </label>
         {errors.autoPost && <Notice tone="error">{errors.autoPost.message}</Notice>}
-        <div className="flex justify-end gap-2">
-          <Link href="/recurring" className={buttonClass("secondary")}>
-            Cancel
-          </Link>
-          <Button type="submit" disabled={isSubmitting || saved}>
-            {editing ? "Save changes" : "Add rule"}
-          </Button>
-        </div>
+        <FormActions
+          submit={editing ? "Save changes" : "Add rule"}
+          busy={isSubmitting}
+          done={saved}
+          cancelHref="/recurring"
+        />
       </ReadyFieldset>
     </form>
   );

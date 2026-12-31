@@ -24,7 +24,7 @@ export async function startEmbeddedPostgres(adminUrl: string, dataDir = ".data/p
   return server;
 }
 
-async function isReachable(connectionString: string) {
+export async function isReachable(connectionString: string) {
   const client = new pg.Client({ connectionString, connectionTimeoutMillis: 2000 });
   try {
     await client.connect();

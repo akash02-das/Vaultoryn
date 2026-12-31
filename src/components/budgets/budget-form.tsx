@@ -1,12 +1,12 @@
 "use client";
 
+import { FormActions, useDialog, useUnsavedChanges } from "@/components/ui/form-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { FormCombobox, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useApiMutation, type Budget, type Category } from "@/lib/api/hooks";
@@ -53,7 +53,6 @@ export function BudgetForm(props: {
   budgets: Budget[];
   /** The budget being changed, if any. */
   editing?: Budget;
-  onDone: () => void;
 }) {
   const { editing } = props;
   const { mutateAsync } = useApiMutation();
@@ -68,6 +67,8 @@ export function BudgetForm(props: {
     },
   });
   const { errors, isSubmitting } = form.formState;
+  const dialog = useDialog();
+  useUnsavedChanges(form.formState.isDirty);
   const categoryId = useWatch({ control: form.control, name: "categoryId" });
   const replaces = !editing && props.budgets.some((b) => b.categoryId === categoryId);
 
@@ -80,8 +81,7 @@ export function BudgetForm(props: {
     });
     if (result.ok) {
       toast.success("Budget saved");
-      form.reset({ categoryId: "", amount: "", rollover: false });
-      props.onDone();
+      dialog?.close();
       return;
     }
     const { categoryId, amount } = result.fields ?? {};
@@ -94,28 +94,22 @@ export function BudgetForm(props: {
     <form method="post" onSubmit={submit} noValidate>
       <ReadyFieldset className="space-y-4">
         {error && <Notice tone="error">{error}</Notice>}
-        <Select
+        <FormCombobox
+          control={form.control}
+          name="categoryId"
           label="Category"
+          placeholder="Choose a category"
           disabled={!!editing}
-          error={errors.categoryId?.message}
           hint={replaces ? "This category already has a budget. Saving replaces it." : undefined}
-          // A disabled field drops out of the submitted values, so it is not registered then.
-          {...(editing ? { value: editing.categoryId } : form.register("categoryId"))}
-        >
-          <option value="" disabled>
-            Choose a category
-          </option>
-          {options(props.categories, editing?.categoryId).map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
+          options={options(props.categories, editing?.categoryId).map((o) => ({
+            value: o.id,
+            label: o.label,
+          }))}
+        />
         <Input
           label={`Monthly limit (${props.currency})`}
           inputMode="decimal"
           autoComplete="off"
-          autoFocus={!!editing}
           error={errors.amount?.message}
           {...form.register("amount")}
         />
@@ -132,16 +126,11 @@ export function BudgetForm(props: {
             </span>
           </span>
         </label>
-        <div className="flex justify-end gap-2">
-          {editing && (
-            <Button variant="secondary" onClick={props.onDone}>
-              Cancel
-            </Button>
-          )}
-          <Button type="submit" disabled={isSubmitting}>
-            {editing ? "Save changes" : "Add budget"}
-          </Button>
-        </div>
+        <FormActions
+          submit={editing ? "Save changes" : "Add budget"}
+          busy={isSubmitting}
+          cancelHref="/budgets"
+        />
       </ReadyFieldset>
     </form>
   );

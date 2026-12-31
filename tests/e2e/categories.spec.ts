@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register, test } from "./helpers";
+import { createVault, expectSound, newClient, register, test, choose } from "./helpers";
 
 async function freshUser(
   browser: Browser,
@@ -72,7 +72,7 @@ test("build a category tree from nothing", async ({ browser }) => {
   await page.getByRole("button", { name: "Add category" }).click();
 
   await page.getByRole("link", { name: "Add subcategory to Food" }).click();
-  await expect(page.getByLabel("Inside")).not.toHaveValue("");
+  await expect(page.getByLabel("Inside")).not.toHaveAttribute("data-value", "");
   // A subcategory starts with its parent's look.
   await expect(page.getByRole("radio", { name: "orange" })).toBeChecked();
   await page.getByLabel("Category name").fill("Groceries");
@@ -121,12 +121,13 @@ test("edit, move, archive, restore and delete", async ({ browser }) => {
   await page.getByRole("link", { name: "Add category" }).click();
   await page.getByLabel("Category name").fill("bills");
   await page.getByRole("button", { name: "Add category" }).click();
-  await expect(main(page)).toContainText("already has this name");
-  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toContainText("already has this name");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Discard" }).click();
 
   await page.getByRole("link", { name: "Edit Rent" }).click();
   await page.getByLabel("Category name").fill("House rent");
-  await page.getByLabel("Inside").selectOption({ label: "Home" });
+  await choose(page.getByLabel("Inside"), { label: "Home" });
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(rows(page)).toHaveText(["Home", "House rent", "Bills"]);
 
@@ -135,7 +136,7 @@ test("edit, move, archive, restore and delete", async ({ browser }) => {
   await expect(page.getByLabel("Inside")).toBeDisabled();
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-  await expect(main(page).getByRole("alert")).toContainText("subcategories first");
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("subcategories first");
   // Saving it unchanged keeps it at the top level.
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(rows(page)).toHaveText(["Home", "House rent", "Bills"]);
@@ -143,14 +144,12 @@ test("edit, move, archive, restore and delete", async ({ browser }) => {
   await page.getByRole("link", { name: "Edit Home" }).click();
   await page.getByRole("button", { name: "Archive" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
-  await expect(main(page)).toContainText("This category is archived");
-  await page.getByRole("link", { name: "Cancel" }).click();
   await expect(rows(page)).toHaveText(["Bills"]);
   await page.getByRole("link", { name: "Show archived (2)" }).click();
   await page.getByRole("link", { name: "Edit Home" }).click();
+  await expect(page.getByRole("dialog")).toContainText("This category is archived");
   await page.getByRole("button", { name: "Restore" }).click();
-  await expect(main(page)).not.toContainText("This category is archived");
-  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(rows(page)).toHaveText(["Home", "House rent", "Bills"]);
 
   await page.getByRole("link", { name: "Edit House rent" }).click();
@@ -162,9 +161,9 @@ test("edit, move, archive, restore and delete", async ({ browser }) => {
 test("another user cannot open your category", async ({ browser }) => {
   const owner = await freshUser(browser, "cat-owner@example.test");
   await add(owner, "Private hobby");
-  await owner.getByRole("link", { name: "Edit Private hobby" }).click();
-  await expect(owner).toHaveURL(/categories\/[0-9a-f-]{36}$/);
-  const address = owner.url();
+  const link = owner.getByRole("link", { name: "Edit Private hobby" });
+  await expect(link).toHaveAttribute("href", /categories\/[0-9a-f-]{36}$/);
+  const address = (await link.getAttribute("href"))!;
 
   const other = await freshUser(browser, "cat-other@example.test");
   for (const url of [address, "/settings/categories/not-an-id"]) {

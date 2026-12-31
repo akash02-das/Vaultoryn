@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, pickDate, register, test } from "./helpers";
+import { createVault, expectSound, newClient, pickDate, register, test, choose } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");
@@ -45,15 +45,19 @@ test("add a goal, set money aside, take some back, archive and delete", async ({
   await expect(main(page)).toContainText("No goals yet");
   await page.getByRole("link", { name: "Add goal" }).click();
 
-  await page.getByRole("button", { name: "Add goal" }).click();
-  await expect(main(page)).toContainText("Enter a name");
-  await expect(main(page)).toContainText("Enter a valid amount");
+  const dialog = page.getByRole("dialog", { name: "Add goal" });
+  await dialog.getByRole("button", { name: "Add goal" }).click();
+  await expect(dialog).toContainText("Enter a name");
+  await expect(dialog).toContainText("Enter a valid amount");
 
   await page.getByLabel("Name", { exact: true }).fill("Laptop");
   await page.getByLabel("Target amount (BDT)").fill("1,20,000");
   await pickDate(page, "Target date", nextYear());
   // A card is a debt, so it is not offered.
-  await expect(page.getByLabel("Saved in an account?")).not.toContainText("Card");
+  await page.getByLabel("Saved in an account?").click();
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await expect(page.getByRole("option", { name: /Card/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Add goal" }).click();
 
   await expect(page).toHaveURL(/\/goals$/);
@@ -71,7 +75,7 @@ test("add a goal, set money aside, take some back, archive and delete", async ({
   await expect(main(page)).toContainText("done for this month");
   await expect(list(page, "Entries")).toContainText("Bonus");
 
-  await page.getByLabel("What happened").selectOption("take");
+  await choose(page.getByLabel("What happened"), "take");
   await page.getByLabel("Amount (BDT)", { exact: true }).fill("50000");
   await page.getByRole("button", { name: "Save entry" }).click();
   await expect(main(page)).toContainText("more than has been saved");
@@ -87,6 +91,7 @@ test("add a goal, set money aside, take some back, archive and delete", async ({
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(main(page)).toContainText("৳ 30,000.00 of ৳ 1,20,000.00");
 
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Name", { exact: true }).fill("Work laptop");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Work laptop");
@@ -113,10 +118,11 @@ test("a goal follows its account, and transfers move it on", async ({ browser })
   await expect(page.getByRole("button", { name: "Save entry" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Transfer money into the account" }).click();
-  await page.getByLabel("From").selectOption(bank);
+  await choose(page.getByLabel("From"), bank);
   await page.getByLabel("Amount (BDT)", { exact: true }).fill("20000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/transactions$/);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(main(page)).toContainText("৳ 40,000.00 of ৳ 40,000.00");
 
   await page.goto("/dashboard");
   // Reached goals make way for those still open.
@@ -173,8 +179,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await shot("goals");
       await page.goto(`/goals/${id}`);
       await expect(list(page, "Entries")).toBeVisible();
-      await expect(page.getByLabel("Name", { exact: true })).toBeEnabled();
       await shot("goals-detail");
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await expect(page.getByLabel("Name", { exact: true })).toBeEnabled();
+      await shot("goals-edit");
       await page.goto("/goals/new");
       await expect(page.getByLabel("Name", { exact: true })).toBeEnabled();
       await shot("goals-new");

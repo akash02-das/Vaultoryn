@@ -1,5 +1,7 @@
 "use client";
 
+import { AddAccount } from "@/components/dialogs/content";
+import { DialogLink } from "@/components/ui/form-dialog";
 import { Landmark, Plus } from "lucide-react";
 import Link from "next/link";
 import { AccountIcon } from "@/components/accounts/account-icon";
@@ -22,10 +24,14 @@ export function AccountsView(props: { showArchived: boolean; numberFormat: Numbe
   return (
     <div className="space-y-6">
       <PageHeader title="Accounts" description="Everywhere your money is, and what you owe.">
-        <Link href="/accounts/new" className={buttonClass()}>
+        <DialogLink
+          href="/accounts/new"
+          dialog={{ title: "Add account", content: <AddAccount /> }}
+          className={buttonClass()}
+        >
           <Plus aria-hidden />
           Add account
-        </Link>
+        </DialogLink>
       </PageHeader>
 
       {isError ? (

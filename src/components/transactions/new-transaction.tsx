@@ -1,5 +1,6 @@
 "use client";
 
+import { newTransaction, newTransfer } from "@/components/dialogs/defaults";
 import Link from "next/link";
 import { useState } from "react";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
@@ -48,18 +49,7 @@ export function NewTransaction(props: {
           accounts={accounts}
           categories={categories}
           today={today}
-          defaults={{
-            type,
-            date: today,
-            accountId: props.accountId,
-            categoryId: "",
-            amount: "",
-            refund: false,
-            originalCurrency: "",
-            originalAmount: "",
-            payee: "",
-            notes: "",
-          }}
+          defaults={newTransaction(type, today, props.accountId)}
         />
       ) : accounts.length < 2 ? (
         <p className="text-sm text-muted-foreground">
@@ -74,16 +64,7 @@ export function NewTransaction(props: {
           accounts={accounts}
           categories={categories.filter((c) => c.kind === "expense")}
           today={today}
-          defaults={{
-            date: today,
-            fromAccountId: props.toAccountId ? "" : props.accountId,
-            toAccountId: props.toAccountId,
-            amount: "",
-            receivedAmount: "",
-            feeAmount: "",
-            feeCategoryId: "",
-            notes: "",
-          }}
+          defaults={newTransfer(today, props.accountId, props.toAccountId)}
         />
       )}
     </div>

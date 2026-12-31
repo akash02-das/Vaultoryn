@@ -1,6 +1,6 @@
 /** Downloads are off in these tests, so converting relies on rates set by hand. */
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register, test } from "./helpers";
+import { createVault, expectSound, newClient, register, test, choose } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");
@@ -70,7 +70,7 @@ test("set a rate, see totals convert, change base currency and remove it", async
   await main(page)
     .getByRole("link", { name: /Currencies and rates/ })
     .click();
-  await page.getByLabel("Show totals in").selectOption("USD");
+  await choose(page.getByLabel("Show totals in"), "USD");
   await page.getByRole("button", { name: "Change currency" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Change currency" }).click();
   await expect(page.getByText("Totals are now in USD")).toBeVisible();
@@ -80,7 +80,7 @@ test("set a rate, see totals convert, change base currency and remove it", async
   await expect(netWorth(page)).toContainText("BDT");
 
   await page.goto("/settings/rates");
-  await page.getByLabel("Show totals in").selectOption("BDT");
+  await choose(page.getByLabel("Show totals in"), "BDT");
   await page.getByRole("button", { name: "Change currency" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Change currency" }).click();
   await page.getByRole("button", { name: "Remove" }).click();

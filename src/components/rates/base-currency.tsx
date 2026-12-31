@@ -5,11 +5,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Panel } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { Select } from "@/components/ui/field";
+import { Combobox } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { ReadyFieldset } from "@/components/ui/ready-fieldset";
 import { useApiMutation } from "@/lib/api/hooks";
-import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/money/currencies";
+import { CURRENCY_OPTIONS, type CurrencyCode } from "@/lib/money/currencies";
 
 export function BaseCurrency({ current }: { current: CurrencyCode }) {
   const router = useRouter();
@@ -34,17 +34,12 @@ export function BaseCurrency({ current }: { current: CurrencyCode }) {
       {error && <Notice tone="error">{error}</Notice>}
       <ReadyFieldset className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-56">
-          <Select
+          <Combobox
             label="Show totals in"
             value={chosen}
-            onChange={(event) => setChosen(event.target.value as CurrencyCode)}
-          >
-            {CURRENCY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {code}: {CURRENCIES[code].name}
-              </option>
-            ))}
-          </Select>
+            onChange={(value) => setChosen(value as CurrencyCode)}
+            options={CURRENCY_OPTIONS}
+          />
         </div>
         <ConfirmButton
           label="Change currency"

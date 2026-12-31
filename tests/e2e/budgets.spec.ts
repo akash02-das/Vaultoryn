@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { createVault, expectSound, newClient, register, test } from "./helpers";
+import { createVault, expectSound, newClient, register, test, choose } from "./helpers";
 
 const headers = { origin: "http://localhost:3100" };
 const main = (page: Page) => page.getByRole("main");
@@ -43,10 +43,19 @@ async function setUp(
   return { page };
 }
 
+async function openNew(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Add a budget" });
+  if (!(await dialog.isVisible())) await page.getByRole("button", { name: "New budget" }).click();
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 async function add(page: Page, category: string, amount: string) {
-  await page.getByLabel("Category", { exact: true }).selectOption({ label: category });
+  const dialog = await openNew(page);
+  await choose(page.getByLabel("Category", { exact: true }), { label: category });
   await page.getByLabel("Monthly limit (BDT)").fill(amount);
   await page.getByRole("button", { name: "Add budget" }).click();
+  await expect(dialog).toBeHidden();
   await expect(row(page, category)).toBeVisible();
 }
 
@@ -56,9 +65,10 @@ test("add, edit and remove budgets and see them on the dashboard", async ({ brow
   await page.getByRole("link", { name: "Set budgets" }).click();
   await expect(main(page)).toContainText("No budgets for this month");
 
-  await page.getByRole("button", { name: "Add budget" }).click();
-  await expect(main(page)).toContainText("Choose a category");
-  await expect(main(page)).toContainText("Enter a valid amount");
+  const dialog = await openNew(page);
+  await dialog.getByRole("button", { name: "Add budget" }).click();
+  await expect(dialog).toContainText("Choose a category");
+  await expect(dialog).toContainText("Enter a valid amount");
 
   await add(page, "Food", "1,000");
   await add(page, "Transport", "1000");
@@ -93,6 +103,7 @@ test("copy last month, roll over and move the start day", async ({ browser }) =>
   await page.getByRole("link", { name: "Previous month" }).click();
   await expect(page).toHaveURL(/month=\d{4}-\d{2}$/);
   await expect(main(page)).toContainText("No budgets for this month");
+  await openNew(page);
   await page.getByLabel(/Roll over/).check();
   await add(page, "Food", "500");
 
@@ -107,7 +118,7 @@ test("copy last month, roll over and move the start day", async ({ browser }) =>
   await expect(page.getByText("Nothing new to copy")).toBeVisible();
 
   await page.goto("/budgets");
-  await page.getByLabel("Starts on day").selectOption("25");
+  await choose(page.getByLabel("Starts on day"), "25");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Start day saved")).toBeVisible();
   await expect(main(page)).toContainText(/25 \w+ – 24 \w+ \d{4}/);
