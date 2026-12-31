@@ -1,6 +1,8 @@
 # Vaultoryn: Development Plan
 
-Status: **Approved** (26 December 2026). Phase 0 is complete. Phases 1 and 2 are released. Phase 3 is in progress: income and expenses (3.1, API and screens) are built and awaiting review; a design refresh of everything up to 3.1 is built and awaiting review; transfers (3.2, API and screens) are built and awaiting review; the transaction list (3.3, API and screens) is built. Phase 3 is complete and awaiting review before release. Edit, delete and restore were built with it, ahead of 3.3. Phase 4 (rates, manual rates, converted totals, changing the base currency; API and screens) is built and awaiting review before release. Phase 5 (budgets, rollover, copying, month start day; API and screens) is built and awaiting review before release. Phase 6 (date-range reports, savings rate, privacy mode; API and screens) is built and awaiting review before release. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+Status: **Approved** (26 December 2026; Phases 7 and 8 revised and approved 31 December 2026). Phases 0 to 6 are complete and released. This replaces the roadmap in section 8 of [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md).
+
+**Order from here:** Phases 9 to 15, then 7 (ready for the public), then 8 (launch). The whole application is built before anything is deployed. Phase numbers are unchanged.
 
 ## How every phase runs
 
@@ -149,7 +151,7 @@ A new vault starts with a default set of income and expense categories, which th
 
 ## Phase 7: Ready for the public (MVP)
 
-*Revised 27 December 2026; awaiting approval.* Vaultoryn is a free, open-source app that anyone may sign up to. There is no invite-only stage, so the protections a public app needs are built before it goes online. Nothing is deployed in this phase.
+*Approved 31 December 2026. Built after Phase 15, so that it covers every feature.* Vaultoryn is a free, open-source app that anyone may sign up to. There is no invite-only stage, so the protections a public app needs are built before it goes online. Nothing is deployed in this phase.
 
 **Objective:** everything a stranger's financial data needs, built and tested locally.
 
@@ -162,7 +164,8 @@ A new vault starts with a default set of income and expense categories, which th
 | 7.5 Security review | Isolation between users, sign-in and reset flows, stricter Content Security Policy, dependency audit, secrets in the repository history |
 | 7.6 Public pages | Landing page, privacy policy, terms, licence, `SECURITY.md` for reporting problems |
 | 7.7 Quality | Performance and storage measured with 50,000 transactions; accessibility review |
-| 7.8 Deployment preparation | Database setup that works on Neon; encrypted backup and restore scripts; error reporting with personal and financial data removed; deployment guide |
+| 7.8 Deployment preparation | Database setup that works on Neon; encrypted backup and restore scripts, tested by a full restore; error reporting with personal and financial data removed; deployment guide |
+| 7.9 Free-tier limits | A document saying, for each service, what happens at its limit, what users see, how you find out, and what to do |
 
 **Expected outcome:** the app is ready to deploy, and you have reviewed what will protect it.
 
@@ -176,12 +179,15 @@ A new vault starts with a default set of income and expense categories, which th
 |---|---|---|
 | App | Vercel Hobby, Singapore region, a free `*.vercel.app` address | Personal or non-commercial use only. 1,000,000 function calls, 4 CPU-hours and 100 GB of transfer a month; the project can be paused if they are exceeded. Logs kept 1 hour. |
 | Database | Neon Free, PostgreSQL 18, Singapore | 1 GB storage, 100 compute-hours and 5 GB of transfer a month; sleeps after 5 minutes idle; restores only the last 6 hours |
-| Email | A Gmail account made for Vaultoryn, over SMTP with an app password | About 500 a day; sent from a `gmail.com` address; may land in spam; Google may restrict the account |
+| Email | Gmail for development and testing only. **For launch: not decided** | Before deploying, look for a reliable free option; if there is none, give the minimum cost and let the owner decide |
 | Bot protection | Cloudflare Turnstile | Free |
 | Error reports | Sentry Developer | 5,000 errors a month, kept 30 days |
 | Backups | Nightly encrypted dump by GitHub Actions in a separate private repository | Uses the private repository's free minutes and storage |
 
 **Rejected:** Render (its free database expires after 30 days and SMTP is blocked); Supabase (free projects pause after a week idle); Resend without a domain (it requires one).
+
+### Decide before deploying
+The email service for verification and password reset. No domain is being bought for now.
 
 ### Order
 1. You create the accounts and enter every secret yourself.
@@ -192,12 +198,25 @@ A new vault starts with a default set of income and expense categories, which th
 6. Watch usage against the limits for the first month.
 
 ### Not opened until
+- Tests show that no user can reach another's data, including on the live site.
+- Sign-up can be switched off, and that has been tried.
 - A backup has been restored successfully.
 - The database role the app uses cannot bypass row-level security, checked on the live database.
 - Privacy policy and terms are published, and you have checked which data protection rules apply to your users.
 - Email, bot protection and rate limits work on the live site.
 
 **Expected outcome:** anyone can visit, sign up and manage their own finances.
+
+## Keeping Phases 9 to 15 free
+
+Checked for each phase before it starts:
+
+| Phase | What could cost money or cause trouble |
+|---|---|
+| 9, 12 | Scheduled jobs: free hosting limits how often they run, so due items are also worked out when the app is opened |
+| 12 | Email alerts share the small free sending allowance; in-app alerts are free |
+| 14 | Receipt files need storage, and the free database is shared by everyone. A passkey works only on the web address it was made on, so changing domain later would break them |
+| 15 | AI features are paid per use, so they stay out unless a free way exists; the phase is split before it starts |
 
 ## Phase 9: Recurring transactions
 
@@ -255,4 +274,4 @@ A new vault starts with a default set of income and expense categories, which th
 
 ## Timing for January
 
-Daily recording arrives at the end of Phase 3, which may be after 1 January. Note your balances on 1 January and keep receipts; all of it can be entered later with the correct dates.
+Nothing is deployed until Phase 8. Records made before then live only on the computer running the app, so back that database up, or note balances and keep receipts and enter them after launch with their real dates.

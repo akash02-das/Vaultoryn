@@ -55,3 +55,7 @@ To use Docker instead of `pnpm db:start`: `docker compose up -d && pnpm db:setup
 | `src/components`        | Interface                                                   |
 
 User data is reached only through `withVault` in `src/lib/db/tenant.ts`.
+
+## Licence
+
+[MIT](LICENSE). You are free to use, change and share Vaultoryn.
